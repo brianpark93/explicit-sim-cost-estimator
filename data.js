@@ -17,7 +17,7 @@ window.COSTDATA = {
   },
   "Lagrangian FE|GPU": {
    "median_ns": 469.4391914648773,
-   "min_ns": 69.45294640817663,
+   "min_ns": 284.79154433352903,
    "max_ns": 121478.5613040397,
    "n_studies": 4,
    "studies": [
@@ -31,85 +31,125 @@ window.COSTDATA = {
    "median_ns": 12.290503615160507,
    "min_ns": 0.3384,
    "max_ns": 17837.30158730159,
-   "n_studies": 6,
+   "n_studies": 8,
    "studies": [
     "Bon25",
     "Che25c",
+    "Don18",
     "Du25",
     "Fei21",
+    "Gao18",
     "Wan23c",
     "Zha23b"
    ]
   },
   "MPM|CPU": {
-   "median_ns": 73099.8146304459,
-   "min_ns": 73099.81463044595,
+   "median_ns": 11451.624939140695,
+   "min_ns": 1793.9814814814815,
    "max_ns": 73099.81463044595,
-   "n_studies": 1,
+   "n_studies": 2,
    "studies": [
+    "Don18",
     "Hid25"
    ]
   },
   "SPH|GPU": {
-   "median_ns": 238.96439734258163,
+   "median_ns": 305.5241397991326,
    "min_ns": 41.160791082017845,
    "max_ns": 1916.6666666666667,
-   "n_studies": 4,
+   "n_studies": 8,
    "studies": [
+    "Che20c",
+    "Che20d",
+    "Cre11",
     "Dom13",
     "Elb25",
     "Fri19",
-    "Kim25b"
+    "Kim25b",
+    "Paz14"
    ]
   },
   "SPH|CPU": {
-   "median_ns": 18490.3292680176,
+   "median_ns": 65027.401392817745,
    "min_ns": 5257.664755422169,
-   "max_ns": 65027.40139281779,
-   "n_studies": 2,
+   "max_ns": 251698.3411551508,
+   "n_studies": 3,
    "studies": [
+    "Che20c",
     "Dom13",
     "Hua25"
    ]
   },
   "DEM|GPU": {
-   "median_ns": 113.6830770462045,
+   "median_ns": 49.16098584163607,
    "min_ns": 2.5404357094228462,
    "max_ns": 1613.2225950167756,
-   "n_studies": 5,
+   "n_studies": 7,
    "studies": [
     "Fuk19",
+    "Liu19e",
     "Liu26b",
+    "Pac19",
     "Wat15",
     "Zha23g",
     "Zhe18"
    ]
   },
   "DEM|CPU": {
-   "median_ns": 8446.884718331656,
+   "median_ns": 3321.903803202365,
    "min_ns": 2842.609012092005,
    "max_ns": 25100.132005940268,
-   "n_studies": 2,
+   "n_studies": 3,
    "studies": [
     "Fuk19",
+    "Wal09",
     "Zhe18"
    ]
   },
   "Euler/ALE|CPU": {
-   "median_ns": 11152.711874882429,
-   "min_ns": 11085.374855232007,
+   "median_ns": 11085.374855232001,
+   "min_ns": 6576.2273901808785,
    "max_ns": 11220.457926638166,
-   "n_studies": 2,
+   "n_studies": 3,
    "studies": [
     "Liu24g",
+    "Sch09c",
     "Yun13"
+   ]
+  },
+  "peridynamics|CPU": {
+   "median_ns": 10607.994451940043,
+   "min_ns": 10246.128318584071,
+   "max_ns": 10982.640739359927,
+   "n_studies": 2,
+   "studies": [
+    "Li20f",
+    "Li21i"
+   ]
+  },
+  "peridynamics|GPU": {
+   "median_ns": 15.39157427937916,
+   "min_ns": 15.391574279379157,
+   "max_ns": 15.391574279379157,
+   "n_studies": 1,
+   "studies": [
+    "Li21i"
+   ]
+  },
+  "other|CPU": {
+   "median_ns": 3055.4140127388546,
+   "min_ns": 3055.4140127388537,
+   "max_ns": 3055.4140127388537,
+   "n_studies": 1,
+   "studies": [
+    "Zha13c"
    ]
   }
  },
  "loo": {
-  "n": 26,
-  "median_factor": 5.583046439709834,
-  "p80_factor": 60.820410728879374
+  "n": 43,
+  "median_factor": 3.2758832089506518,
+  "p80_factor": 13.612431531465964
  },
  "memory": {
   "SPH": {
@@ -176,7 +216,7 @@ window.COSTDATA = {
    "unit": "particles",
    "hw": "Titan Xp",
    "units": "3 GPU",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 1.1,
    "doi": ""
   },
@@ -556,6 +596,66 @@ window.COSTDATA = {
    "doi": "10.1016/j.cma.2019.112590"
   },
   {
+   "key": "Che20c",
+   "year": "2020",
+   "case": "3D TNT detonation validation",
+   "code": "in-house GPU SPH",
+   "fam": "SPH",
+   "gpu": true,
+   "n": 972500.0,
+   "unit": "particles",
+   "hw": "NVIDIA RTX 2080 Ti PC",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 0.6966666666666667,
+   "doi": "10.1016/j.jfluidstructs.2020.103171"
+  },
+  {
+   "key": "Che20c",
+   "year": "2020",
+   "case": "shaped charge jet formation GPU",
+   "code": "in-house GPU SPH",
+   "fam": "SPH",
+   "gpu": true,
+   "n": 322815.0,
+   "unit": "particles",
+   "hw": "NVIDIA RTX 2080 Ti PC",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 0.305,
+   "doi": "10.1016/j.jfluidstructs.2020.103171"
+  },
+  {
+   "key": "Che20c",
+   "year": "2020",
+   "case": "shaped charge jet formation serial",
+   "code": "in-house SPH serial",
+   "fam": "SPH",
+   "gpu": false,
+   "n": 322815.0,
+   "unit": "particles",
+   "hw": "single CPU core",
+   "units": "1 core",
+   "tier": "T1",
+   "hours": 112.85,
+   "doi": "10.1016/j.jfluidstructs.2020.103171"
+  },
+  {
+   "key": "Che20c",
+   "year": "2020",
+   "case": "shaped charge penetration into steel plate GPU",
+   "code": "in-house GPU SPH",
+   "fam": "SPH",
+   "gpu": true,
+   "n": 361356.0,
+   "unit": "particles",
+   "hw": "NVIDIA RTX 2080 Ti PC",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 0.32,
+   "doi": "10.1016/j.jfluidstructs.2020.103171"
+  },
+  {
    "key": "Che21e",
    "year": "2021",
    "case": "C4 explosion in soil vs aluminium structure",
@@ -573,16 +673,16 @@ window.COSTDATA = {
   {
    "key": "Che19",
    "year": "2019",
-   "case": "explosion in soil (cited prior CPU study)",
-   "code": "SPH CPU",
+   "case": "3D landmine (buried C4) detonation in dry sand, elastoplastic soil",
+   "code": "in-house SPH (OpenMP)",
    "fam": "SPH",
    "gpu": false,
    "n": 1150000.0,
    "unit": "particles",
    "hw": "Intel Xeon E5-2683",
-   "units": "NR",
+   "units": "OpenMP, thread count NR",
    "tier": "T2",
-   "hours": 72.2,
+   "hours": 72.0,
    "doi": "10.1016/j.ijimpeng.2018.12.004"
   },
   {
@@ -704,36 +804,6 @@ window.COSTDATA = {
    "tier": "T2",
    "hours": 42.0,
    "doi": "10.1007/s40571-016-0116-5"
-  },
-  {
-   "key": "Gha21",
-   "year": "2021",
-   "case": "field-scale blast crack density in granite DS-SPH CPU (avg Cases I-III)",
-   "code": "in-house DS-SPH",
-   "fam": "SPH",
-   "gpu": false,
-   "n": 18500000.0,
-   "unit": "particles",
-   "hw": "Intel Core i7 940",
-   "units": "NR",
-   "tier": "T1",
-   "hours": 94.0,
-   "doi": "10.1007/s00603-021-02519-7"
-  },
-  {
-   "key": "Gha21",
-   "year": "2021",
-   "case": "field-scale blast crack density in granite DS-SPH GPU (avg Cases I-III)",
-   "code": "in-house DS-SPH CUDA",
-   "fam": "SPH",
-   "gpu": true,
-   "n": 18500000.0,
-   "unit": "particles",
-   "hw": "NVIDIA Tesla C1060 (4 GB)",
-   "units": "1 GPU",
-   "tier": "T2",
-   "hours": 23.0,
-   "doi": "10.1007/s00603-021-02519-7"
   },
   {
    "key": "Hua25",
@@ -986,7 +1056,7 @@ window.COSTDATA = {
    "unit": "material points",
    "hw": "3 GPUs (model NR in text)",
    "units": "3 GPU",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 20.0,
    "doi": "10.1002/nme.70210"
   },
@@ -1031,7 +1101,7 @@ window.COSTDATA = {
    "unit": "material points",
    "hw": "8x Titan Xp 12GB single-root server",
    "units": "8 GPU",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 0.009722222222222222,
    "doi": "10.1002/nme.6906"
   },
@@ -1061,7 +1131,7 @@ window.COSTDATA = {
    "unit": "material points",
    "hw": "8x Titan Xp 12GB single-root server",
    "units": "4 GPU",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 0.0725,
    "doi": "10.1002/nme.6906"
   },
@@ -1076,7 +1146,7 @@ window.COSTDATA = {
    "unit": "material points",
    "hw": "8x Titan Xp 12GB single-root server",
    "units": "8 GPU",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 0.03805555555555556,
    "doi": "10.1002/nme.6906"
   },
@@ -1106,7 +1176,7 @@ window.COSTDATA = {
    "unit": "material points",
    "hw": "8x Titan Xp 12GB single-root server",
    "units": "8 GPU",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 0.025555555555555557,
    "doi": "10.1002/nme.6906"
   },
@@ -1184,21 +1254,6 @@ window.COSTDATA = {
    "tier": "T2",
    "hours": 0.0135,
    "doi": "10.1016/j.compgeo.2026.108469"
-  },
-  {
-   "key": "Wan20c",
-   "year": "2020",
-   "case": "multi-GPU MPM ~100M particles on 1024^3 grid",
-   "code": "Claymore (multi-GPU MPM, SIGGRAPH)",
-   "fam": "MPM",
-   "gpu": true,
-   "n": 100000000.0,
-   "unit": "material points",
-   "hw": "single node 4 GPUs (model in PDF)",
-   "units": "4 GPU",
-   "tier": "T2",
-   "hours": 0.06666666666666667,
-   "doi": "10.1145/3386569.3392442"
   },
   {
    "key": "Zha23b",
@@ -1366,19 +1421,19 @@ window.COSTDATA = {
    "doi": "10.1016/j.compag.2024.109482"
   },
   {
-   "key": "Gao18",
-   "year": "2018",
-   "case": "GPU MPM high-resolution examples up to 10M particles (incl. sand model)",
-   "code": "GPU MPM (open-source, SIGGRAPH Asia)",
+   "key": "Qiu22",
+   "year": "2023",
+   "case": "gigascale sparse distributed MPM 1.01 billion particles",
+   "code": "in-house Kokkos MPM (distributed GPU)",
    "fam": "MPM",
    "gpu": true,
-   "n": 10000000.0,
+   "n": 1010000000.0,
    "unit": "material points",
-   "hw": "single GPU (model in PDF)",
-   "units": "1 GPU",
-   "tier": "T2",
-   "hours": 0.016666666666666666,
-   "doi": "10.1145/3272127.3275044"
+   "hw": "8 workstations each i9-10920X + 1 RTX 3090 (OpenSSH-connecte",
+   "units": "8 GPU",
+   "tier": "T3",
+   "hours": 0.08979166666666667,
+   "doi": "10.1145/3570160"
   },
   {
    "key": "Zha23i",
@@ -1504,7 +1559,7 @@ window.COSTDATA = {
    "key": "Zhe18",
    "year": "2018",
    "case": "tire-sand DEM-FEM 400k cycles (0.4 s) CPU baseline",
-   "code": "in-house DEM-FEM",
+   "code": "in-house PDFP-OVS (DEM-FEM, Fortran)",
    "fam": "DEM",
    "gpu": false,
    "n": 90905.0,
@@ -1519,7 +1574,7 @@ window.COSTDATA = {
    "key": "Zhe18",
    "year": "2018",
    "case": "tire-sand DEM-FEM 400k cycles (0.4 s) CPU+GPU",
-   "code": "in-house DEM-FEM CUDA",
+   "code": "in-house PDFP-OVS (DEM-FEM, CUDA Fortran",
    "fam": "DEM",
    "gpu": true,
    "n": 90905.0,
@@ -1674,7 +1729,7 @@ window.COSTDATA = {
    "gpu": true,
    "n": 500000.0,
    "unit": "particles",
-   "hw": "NVIDIA GPU (model NR in SoftwareX; check thesis)",
+   "hw": "single NVIDIA GPU (model not stated in SoftwareX paper)",
    "units": "1 GPU",
    "tier": "T2",
    "hours": 0.5333333333333333,
@@ -1713,7 +1768,7 @@ window.COSTDATA = {
   {
    "key": "Dei13",
    "year": "2013",
-   "case": "prototype building column blast (elastic)",
+   "case": "highway bridge under 150 kg TNT blast (elastic, prototype)",
    "code": "AMROC (SAMR Euler) + DYNA3D (FSI coupled",
    "fam": "Euler/ALE",
    "gpu": false,
@@ -1723,6 +1778,36 @@ window.COSTDATA = {
    "units": "63 fluid + 1 solid procs",
    "tier": "T3",
    "hours": 7.6,
+   "doi": "10.1016/j.compfluid.2013.05.009"
+  },
+  {
+   "key": "Dei13",
+   "year": "2013",
+   "case": "RC column 900 mm under spherical blast with ground reflection",
+   "code": "AMROC (SAMR Euler) + DYNA3D (FSI coupled",
+   "fam": "Euler/ALE",
+   "gpu": false,
+   "n": 20.0,
+   "unit": "cells",
+   "hw": "Intel Xeon 3.4 GHz dual-processor cluster (1 Gb Ethernet)",
+   "units": "7 fluid + 1 solid cores",
+   "tier": "T3",
+   "hours": 24.0,
+   "doi": "10.1016/j.compfluid.2013.05.009"
+  },
+  {
+   "key": "Dei13",
+   "year": "2013",
+   "case": "multistory building, 400 kg TNT in lobby",
+   "code": "AMROC (SAMR Euler) + DYNA3D (FSI coupled",
+   "fam": "Euler/ALE",
+   "gpu": false,
+   "n": 80.0,
+   "unit": "cells",
+   "hw": "Intel Xeon 3.4 GHz dual-processor cluster (1 Gb Ethernet)",
+   "units": "31 fluid procs + 1 solid",
+   "tier": "T3",
+   "hours": 25.9,
    "doi": "10.1016/j.compfluid.2013.05.009"
   },
   {
@@ -2371,6 +2456,36 @@ window.COSTDATA = {
    "doi": "10.1007/978-3-642-79654-8_281"
   },
   {
+   "key": "Zha24l",
+   "year": "2024",
+   "case": "URM walls (Vermeltfoort SW/HW) quasi-static IP, meso-scale DEM",
+   "code": "3DEC (Itasca) with custom fracture-energ",
+   "fam": "DEM",
+   "gpu": false,
+   "n": 98.0,
+   "unit": "blocks",
+   "hw": "Intel Core i7-8650U, 64 GB RAM (laptop CPU, 4 cores)",
+   "units": "NR (<=4 cores)",
+   "tier": "T1",
+   "hours": 0.16666666666666666,
+   "doi": "10.1016/j.jobe.2024.110962"
+  },
+  {
+   "key": "Zha24l",
+   "year": "2024",
+   "case": "URM walls (Vermeltfoort SW/HW) quasi-static IP, rigid macro-block DEM",
+   "code": "3DEC (Itasca) with custom fracture-energ",
+   "fam": "DEM",
+   "gpu": false,
+   "n": 64.0,
+   "unit": "blocks",
+   "hw": "Intel Core i7-8650U, 64 GB RAM (laptop CPU, 4 cores)",
+   "units": "NR (<=4 cores)",
+   "tier": "T1",
+   "hours": 0.009722222222222222,
+   "doi": "10.1016/j.jobe.2024.110962"
+  },
+  {
    "key": "Gay12",
    "year": "2012",
    "case": "GHBMC M50 seated full body model, Kroell frontal chest pendulum impact",
@@ -2459,6 +2574,141 @@ window.COSTDATA = {
    "tier": "T1",
    "hours": 0.11666666666666667,
    "doi": ""
+  },
+  {
+   "key": "Sch15b",
+   "year": "2015",
+   "case": "GHBMC M50-O detailed occupant, 250 ms frontal sled",
+   "code": "LS-DYNA",
+   "fam": "Lagrangian FE",
+   "gpu": false,
+   "n": 2200000.0,
+   "unit": "elements",
+   "hw": "DEAC cluster (Wake Forest), 48 CPUs, InfiniBand",
+   "units": "48 CPU cores",
+   "tier": "T2",
+   "hours": 24.0,
+   "doi": "10.1080/15389588.2015.1021418"
+  },
+  {
+   "key": "Sch15b",
+   "year": "2015",
+   "case": "GHBMC M50-OS simplified occupant, frontal sled (100 ms settling + 150 ms event)",
+   "code": "LS-DYNA",
+   "fam": "Lagrangian FE",
+   "gpu": false,
+   "n": 354000.0,
+   "unit": "elements",
+   "hw": "DEAC cluster (Wake Forest), 48 CPUs, InfiniBand",
+   "units": "48 CPU cores",
+   "tier": "T2",
+   "hours": 1.043611111111111,
+   "doi": "10.1080/15389588.2015.1021418"
+  },
+  {
+   "key": "Rob23",
+   "year": "2023",
+   "case": "GHBMC F50 detailed female occupant, hub/sled/robustness simulations (baseline)",
+   "code": "LS-DYNA (GHBMC)",
+   "fam": "Lagrangian FE",
+   "gpu": false,
+   "n": 2800000.0,
+   "unit": "elements",
+   "hw": "DEAC cluster (Wake Forest), 32 cores",
+   "units": "32 cores",
+   "tier": "T2",
+   "hours": 0.38333333333333336,
+   "doi": "10.1016/j.aap.2023.107182"
+  },
+  {
+   "key": "Rob23",
+   "year": "2023",
+   "case": "GHBMC F50-OS simplified female occupant, hub/sled/robustness simulations",
+   "code": "LS-DYNA (GHBMC)",
+   "fam": "Lagrangian FE",
+   "gpu": false,
+   "n": 370000.0,
+   "unit": "elements",
+   "hw": "DEAC cluster (Wake Forest), 12 cores",
+   "units": "12 cores",
+   "tier": "T2",
+   "hours": 0.016666666666666666,
+   "doi": "10.1016/j.aap.2023.107182"
+  },
+  {
+   "key": "Wan20",
+   "year": "2020",
+   "case": "Car body under falling-rock roof load, 883,168 BT shells (885,327 nodes, 5.31M DOF)",
+   "code": "in-house CUDA explicit FE",
+   "fam": "Lagrangian FE",
+   "gpu": false,
+   "n": 883168.0,
+   "unit": "elements",
+   "hw": "Intel Core i5-7500, serial",
+   "units": "1 core",
+   "tier": "T1",
+   "hours": 17.870488333333334,
+   "doi": "10.1108/ec-07-2019-0328"
+  },
+  {
+   "key": "Wan20",
+   "year": "2020",
+   "case": "Car body under falling-rock roof load, 883,168 BT shells (885,327 nodes, 5.31M DOF)",
+   "code": "in-house CUDA explicit FE",
+   "fam": "Lagrangian FE",
+   "gpu": true,
+   "n": 883168.0,
+   "unit": "elements",
+   "hw": "Intel Core i5-7500 + GeForce GTX 970",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 2.2850013888888885,
+   "doi": "10.1108/ec-07-2019-0328"
+  },
+  {
+   "key": "Wan20",
+   "year": "2020",
+   "case": "Car body under falling-rock roof load, 883,168 BT shells (885,327 nodes, 5.31M DOF)",
+   "code": "in-house CUDA explicit FE",
+   "fam": "Lagrangian FE",
+   "gpu": true,
+   "n": 883168.0,
+   "unit": "elements",
+   "hw": "Intel Core i5-7500 + GeForce GTX 970",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 2.0578905555555553,
+   "doi": "10.1108/ec-07-2019-0328"
+  },
+  {
+   "key": "Wan20",
+   "year": "2020",
+   "case": "Car body under falling-rock roof load, 883,168 BT shells (885,327 nodes, 5.31M DOF)",
+   "code": "in-house CUDA explicit FE",
+   "fam": "Lagrangian FE",
+   "gpu": true,
+   "n": 883168.0,
+   "unit": "elements",
+   "hw": "Xeon E5-2680 + GeForce TITAN Xp",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 0.7901480555555556,
+   "doi": "10.1108/ec-07-2019-0328"
+  },
+  {
+   "key": "Wan20",
+   "year": "2020",
+   "case": "Car body under falling-rock roof load, 883,168 BT shells (885,327 nodes, 5.31M DOF)",
+   "code": "in-house CUDA explicit FE",
+   "fam": "Lagrangian FE",
+   "gpu": true,
+   "n": 883168.0,
+   "unit": "elements",
+   "hw": "Xeon E5-2680 + GeForce TITAN Xp",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 0.7023061111111112,
+   "doi": "10.1108/ec-07-2019-0328"
   },
   {
    "key": "Gui23b",
@@ -3254,10 +3504,100 @@ window.COSTDATA = {
    "tier": "T2",
    "hours": 0.7,
    "doi": "10.1016/j.cpc.2012.10.015"
+  },
+  {
+   "key": "Gha21",
+   "year": "2021",
+   "case": "field-scale blast crack density in granite DS-SPH CPU 8.95M particles (mean Cases I-III)",
+   "code": "in-house DS-SPH",
+   "fam": "SPH",
+   "gpu": false,
+   "n": 8950000.0,
+   "unit": "particles",
+   "hw": "Intel Core i7 940 2.93 GHz",
+   "units": "4 cores (8 threads, OpenMP)",
+   "tier": "T1",
+   "hours": 65.66666666666667,
+   "doi": "10.1007/s00603-021-02519-7"
+  },
+  {
+   "key": "Gha21",
+   "year": "2021",
+   "case": "field-scale blast crack density in granite DS-SPH GPU 8.95M particles (mean Cases I-III)",
+   "code": "in-house DS-SPH CUDA",
+   "fam": "SPH",
+   "gpu": true,
+   "n": 8950000.0,
+   "unit": "particles",
+   "hw": "NVIDIA Tesla C1060 (240 cores, 4 GB GDDR3)",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 8.0,
+   "doi": "10.1007/s00603-021-02519-7"
+  },
+  {
+   "key": "Gha21",
+   "year": "2021",
+   "case": "field-scale blast crack density in granite DS-SPH CPU 12.5M particles (mean Cases I-III)",
+   "code": "in-house DS-SPH",
+   "fam": "SPH",
+   "gpu": false,
+   "n": 12500000.0,
+   "unit": "particles",
+   "hw": "Intel Core i7 940 2.93 GHz",
+   "units": "4 cores (8 threads, OpenMP)",
+   "tier": "T1",
+   "hours": 91.0,
+   "doi": "10.1007/s00603-021-02519-7"
+  },
+  {
+   "key": "Gha21",
+   "year": "2021",
+   "case": "field-scale blast crack density in granite DS-SPH GPU 12.5M particles (mean Cases I-III)",
+   "code": "in-house DS-SPH CUDA",
+   "fam": "SPH",
+   "gpu": true,
+   "n": 12500000.0,
+   "unit": "particles",
+   "hw": "NVIDIA Tesla C1060 (240 cores, 4 GB GDDR3)",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 18.0,
+   "doi": "10.1007/s00603-021-02519-7"
+  },
+  {
+   "key": "Gha21",
+   "year": "2021",
+   "case": "field-scale blast crack density in granite DS-SPH CPU 18.5M particles (mean Cases I-III)",
+   "code": "in-house DS-SPH",
+   "fam": "SPH",
+   "gpu": false,
+   "n": 18500000.0,
+   "unit": "particles",
+   "hw": "Intel Core i7 940 2.93 GHz",
+   "units": "4 cores (8 threads, OpenMP)",
+   "tier": "T1",
+   "hours": 127.0,
+   "doi": "10.1007/s00603-021-02519-7"
+  },
+  {
+   "key": "Gha21",
+   "year": "2021",
+   "case": "field-scale blast crack density in granite DS-SPH GPU 18.5M particles (mean Cases I-III)",
+   "code": "in-house DS-SPH CUDA",
+   "fam": "SPH",
+   "gpu": true,
+   "n": 18500000.0,
+   "unit": "particles",
+   "hw": "NVIDIA Tesla C1060 (240 cores, 4 GB GDDR3)",
+   "units": "1 GPU",
+   "tier": "T2",
+   "hours": 42.0,
+   "doi": "10.1007/s00603-021-02519-7"
   }
  ],
- "n_records": 477,
- "n_studies": 142,
+ "n_records": 535,
+ "n_studies": 143,
  "rates": {
   "core_h_usd": 0.035,
   "gpu_h_usd": 2.45,
