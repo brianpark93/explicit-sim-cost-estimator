@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explicit simulation cost estimator (prototype)</title>
+<style>
+  :root { --ink:#1f2430; --muted:#5f6675; --line:#d9dce3; --bg:#f7f8fa; --card:#fff; --navy:#1d3557; --blue:#3a6ea5; --ok:#2e7d4f; --warn:#b26a00; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:22px 28px 10px; }
+  h1 { margin:0 0 4px; font-size:22px; color:var(--navy); }
+  header p { margin:0; color:var(--muted); max-width:900px; }
+  main { display:grid; grid-template-columns:minmax(320px,400px) 1fr; gap:18px; padding:12px 28px 40px; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card h2 { font-size:15px; margin:0 0 10px; color:var(--navy); text-transform:uppercase; letter-spacing:.04em; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 3px; }
+  input, select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; padding:7px; border:1px solid var(--line); background:#fff; border-radius:6px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  details { margin-top:12px; } summary { cursor:pointer; color:var(--blue); font-size:13px; }
+  .hint { font-size:12px; color:var(--muted); margin-top:3px; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  @media (max-width:700px){ .kpis{ grid-template-columns:repeat(2,1fr);} }
+  .kpi { border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .kpi .v { font-size:22px; font-weight:600; color:var(--navy); }
+  .kpi .l { font-size:12px; color:var(--muted); }
+  .kpi .r { font-size:12px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); font-weight:600; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .ok { background:#e3f2e9; color:var(--ok); } .warn { background:#fff1dc; color:var(--warn); } .bad { background:#fbe4e2; color:var(--bad); }
+  .note { font-size:13px; color:var(--muted); }
+  .alert { border-left:4px solid var(--warn); background:#fff8ec; padding:8px 12px; border-radius:4px; font-size:13px; margin:10px 0; }
+  .stack > * + * { margin-top:16px; }
+  svg text { font:12px system-ui,sans-serif; fill:var(--ink); }
+  a { color:var(--blue); }
+  footer { padding:0 28px 30px; color:var(--muted); font-size:12px; max-width:1100px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>How much computer does my explicit simulation need?</h1>
+  <p>An order-of-magnitude estimate of resources, run time, memory and money for explicit dynamics and large-deformation simulations, built from published cost records. Prototype; read the accuracy note before relying on a number.</p>
+</header>
+<main>
+  <section class="card" id="inputs">
+    <h2>Your simulation</h2>
+    <label>Method</label>
+    <select id="fam">
+      <option>Lagrangian FE</option><option>Euler/ALE</option><option>SPH</option><option>MPM</option><option>DEM</option>
+    </select>
+    <label>Hardware type</label>
+    <div class="seg" id="dev"><button data-v="CPU" class="on">CPU cores</button><button data-v="GPU">GPU</button></div>
+
+    <div class="row">
+      <div><label>Model size (elements, cells or particles)</label><input id="N" type="number" value="2000000" min="1"></div>
+      <div><label>Smallest element / particle size (mm)</label><input id="h" type="number" value="10" min="0.0001" step="any"></div>
+    </div>
+    <div class="row">
+      <div><label>Simulated physical time (s)</label><input id="tphys" type="number" value="0.05" step="any" min="0"></div>
+      <div><label>Number of runs (parametric study)</label><input id="runs" type="number" value="1" min="1"></div>
+    </div>
+    <label>Fastest material (sets the time step)</label>
+    <select id="mat">
+      <option value="5000">Steel, about 5000 m/s</option>
+      <option value="5100">Aluminium, about 5100 m/s</option>
+      <option value="3500" selected>Concrete, about 3500 m/s</option>
+      <option value="4000">Rock, about 4000 m/s</option>
+      <option value="300">Soil or sand, about 300 m/s</option>
+      <option value="50">Water, weakly compressible SPH (c0 about 10 x flow speed)</option>
+      <option value="7000">Explosive products, about 7000 m/s</option>
+      <option value="custom">Custom...</option>
+    </select>
+    <input id="c" type="number" value="3500" step="any" style="margin-top:6px;display:none">
+    <div class="hint" id="dthint"></div>
+
+    <details>
+      <summary>Advanced: time step, hardware, prices</summary>
+      <div class="row">
+        <div><label>Courant factor</label><input id="cfl" type="number" step="any" value="0.9"></div>
+        <div><label>Number of steps (override)</label><input id="steps" type="number" placeholder="auto"></div>
+      </div>
+      <label>Units per tier (CPU cores) T1 / T2 / T3 / T4</label>
+      <div class="row3" style="grid-template-columns:repeat(4,1fr)">
+        <input id="u1" type="number" value="8"><input id="u2" type="number" value="64"><input id="u3" type="number" value="512"><input id="u4" type="number" value="8192">
+      </div>
+      <label>GPUs per tier T2 / T3 / T4</label>
+      <div class="row3"><input id="g2" type="number" value="1"><input id="g3" type="number" value="8"><input id="g4" type="number" value="64"></div>
+      <div class="row">
+        <div><label>Price per core-hour (USD)</label><input id="rc" type="number" step="any" value="0.035"></div>
+        <div><label>Price per GPU-hour (USD)</label><input id="rg" type="number" step="any" value="2.45"></div>
+      </div>
+      <div class="hint">Default prices: academic rates of one university center (2026). Cloud prices are typically 1 to 3 times higher.</div>
+    </details>
+
+    <h2 style="margin-top:18px">Your limits</h2>
+    <div class="row">
+      <div><label>Budget (USD, all runs)</label><input id="budget" type="number" value="500"></div>
+      <div><label>Deadline (days, all runs)</label><input id="days" type="number" value="14"></div>
+    </div>
+  </section>
+
+  <section class="stack" id="outputs">
+    <div class="card">
+      <h2>Estimate</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="l">Time steps</div><div class="v" id="kSteps"></div><div class="r" id="kDt"></div></div>
+        <div class="kpi"><div class="l" id="kResL">Resources per run</div><div class="v" id="kRes"></div><div class="r" id="kResR"></div></div>
+        <div class="kpi"><div class="l">Memory</div><div class="v" id="kMem"></div><div class="r" id="kMemR"></div></div>
+        <div class="kpi"><div class="l">Cost, all runs</div><div class="v" id="kCost"></div><div class="r" id="kCostR"></div></div>
+      </div>
+      <div id="alerts"></div>
+    </div>
+
+    <div class="card">
+      <h2>Wall-clock time per run by hardware tier</h2>
+      <svg id="chart" width="100%" height="190" role="img" aria-label="Wall-clock time per run by hardware tier"></svg>
+      <table id="tiers"></table>
+      <p class="note">Bars give the estimate from the median study; whiskers span the fastest and slowest study in the dataset for this method and hardware. Wall time assumes the parallel efficiency of the published runs, and no more than one GPU per million entities or one core per ten thousand.</p>
+    </div>
+
+    <div class="card">
+      <h2>Published runs closest to yours</h2>
+      <table id="similar"></table>
+    </div>
+
+    <div class="card">
+      <h2>How good is this estimate?</h2>
+      <p class="note" id="acc"></p>
+    </div>
+  </section>
+</main>
+<footer>
+  Method: resources = grind time × model size × time steps, with the grind time (processor or GPU time per entity and step) taken from published studies, and time steps = simulated time ÷ (Courant factor × smallest size ÷ wave speed). Data: <span id="ds"></span> Companion tool of the review "Computational cost of explicit dynamics and large-deformation simulations in solid and geomechanics" (in preparation).
+</footer>
+
+<script src="data.js"></script>
+<script>
+const D = window.COSTDATA;
+const $ = id => document.getElementById(id);
+const CFL = {"Lagrangian FE":0.9, "Euler/ALE":0.5, "SPH":0.2, "MPM":0.3, "DEM":0.2};
+let dev = "CPU";
+
+function fmt(x, d=2){ if(!isFinite(x)) return "–"; const a=Math.abs(x);
+  if(a>=1e6||a<1e-2&&a>0) return x.toExponential(1).replace("e+","e"); return x.toLocaleString("en-US",{maximumSignificantDigits:d+1}); }
+function dur(h){ if(!isFinite(h)) return "–"; const s=h*3600;
+  if(s<60) return fmt(s)+" s"; if(h<1) return fmt(s/60)+" min"; if(h<48) return fmt(h)+" h";
+  if(h<24*365) return fmt(h/24)+" days"; return fmt(h/24/365)+" years"; }
+function bytes(b){ const u=["B","kB","MB","GB","TB"]; let i=0; while(b>=1000&&i<4){b/=1000;i++;} return fmt(b)+" "+u[i]; }
+function money(x){ return "$"+(x>=100? Math.round(x).toLocaleString("en-US") : x.toFixed(2)); }
+
+function compute(){
+  const fam=$("fam").value, N=+$("N").value, h=+$("h").value/1000, t=+$("tphys").value, runs=Math.max(1,+$("runs").value);
+  const c = $("mat").value==="custom" ? +$("c").value : +$("mat").value;
+  const cfl=+$("cfl").value, dt=cfl*h/c;
+  const steps = +$("steps").value>0 ? +$("steps").value : Math.ceil(t/dt);
+  $("dthint").textContent = `Stable step about ${fmt(dt)} s (Courant ${cfl} × ${$("h").value} mm ÷ ${fmt(c)} m/s). Without mass scaling.`;
+  const G = D.grind[fam+"|"+dev];
+  const alerts=[];
+  if(!G){ alerts.push(`No published ${fam} runs on ${dev==="GPU"?"GPUs":"CPUs"} with a step count in the dataset; no estimate is possible for this combination.`); }
+  else if(G.n_studies<3){ alerts.push(`Only ${G.n_studies} study in the dataset for ${fam} on ${dev}; treat the estimate as a single anecdote.`); }
+  const work=N*steps;
+  const res = G ? [G.min_ns, G.median_ns, G.max_ns].map(g=>g*1e-9*work/3600) : [NaN,NaN,NaN];   // core-h or GPU-h per run
+  const unit = dev==="GPU" ? "GPU-hours" : "core-hours";
+  $("kSteps").textContent=fmt(steps); $("kDt").textContent="Δt ≈ "+fmt(dt)+" s";
+  $("kResL").textContent=unit+" per run"; $("kRes").textContent=fmt(res[1]); $("kResR").textContent= G? `range ${fmt(res[0])} to ${fmt(res[2])}` : "";
+  const M=D.memory[fam]; const memB = M? N*M.median_B : NaN;
+  $("kMem").textContent = M? bytes(memB) : "no data";
+  $("kMemR").textContent = M? `${Math.round(M.median_B)} B per entity, from ${M.studies.join(", ")}` : "no published memory use for this method";
+  const rate = dev==="GPU" ? +$("rg").value : +$("rc").value;
+  const cost = res.map(r=>r*rate*runs);
+  $("kCost").textContent = G? money(cost[1]) : "–"; $("kCostR").textContent = G? `range ${money(cost[0])} to ${money(cost[2])}` : "";
+
+  // tiers
+  const tiers = dev==="GPU"
+    ? [["T2 workstation", +$("g2").value], ["T3 cluster", +$("g3").value], ["T4 national system", +$("g4").value]]
+    : [["T1 desktop", +$("u1").value], ["T2 workstation", +$("u2").value], ["T3 cluster", +$("u3").value], ["T4 national system", +$("u4").value]];
+  const minPer = dev==="GPU" ? 1e6 : 1e4;
+  const budget=+$("budget").value, days=+$("days").value;
+  const out = tiers.map(([name,u])=>{
+    const ue = Math.max(1, Math.min(u, Math.floor(N/minPer)));
+    const wall = res.map(r=>r/ue);
+    const total = wall[1]*runs/24;
+    let st = "ok", lab="feasible";
+    if(!G){ st="bad"; lab="no data"; }
+    else if(total>days || cost[1]>budget){ st = (total>days*10 || cost[1]>budget*10) ? "bad":"warn"; lab = st==="bad" ? "out of reach" : "tight"; }
+    if(dev==="GPU" && M && memB/ue > 80e9){ st="bad"; lab="exceeds GPU memory"; }
+    return {name,u,ue,wall,total,st,lab};
+  });
+  if(dev==="GPU" && M && memB > 24e9) alerts.push(`Estimated memory ${bytes(memB)} exceeds a 24 GB consumer GPU; a single run needs a data-center GPU or several GPUs.`);
+  if(dev==="CPU" && M && memB > 256e9) alerts.push(`Estimated memory ${bytes(memB)} exceeds a typical workstation; distributed memory is needed.`);
+  if(t/dt > 1e8 && !(+$("steps").value>0)) alerts.push("More than 10^8 time steps: check the element size and wave speed, or consider mass scaling or an implicit method for slow processes.");
+  $("alerts").innerHTML = alerts.map(a=>`<div class="alert">${a}</div>`).join("");
+  $("tiers").innerHTML = `<tr><th>Tier</th><th>${dev==="GPU"?"GPUs":"Cores"} used</th><th>Wall time per run</th><th>All runs</th><th>Within your limits?</th></tr>` +
+    out.map(o=>`<tr><td>${o.name}</td><td>${o.ue}${o.ue<o.u?` <span class="note">(of ${o.u}; model too small for more)</span>`:""}</td><td>${dur(o.wall[1])}<div class="note">${dur(o.wall[0])} to ${dur(o.wall[2])}</div></td><td>${dur(o.wall[1]*runs)}</td><td><span class="pill ${o.st}">${o.lab}</span></td></tr>`).join("");
+  drawChart(out, days*24/runs);
+
+  // similar studies
+  const pool = D.pool.filter(p=>p.fam===fam && p.gpu===(dev==="GPU"));
+  const sim = pool.map(p=>({...p, d:Math.abs(Math.log10(p.n/N))})).sort((a,b)=>a.d-b.d).slice(0,5);
+  $("similar").innerHTML = sim.length ? `<tr><th>Study</th><th>Case</th><th>Size</th><th>Hardware</th><th>Run time</th></tr>` + sim.map(p=>
+    `<tr><td>${p.doi?`<a href="https://doi.org/${p.doi}" target="_blank" rel="noopener">${p.key}</a>`:p.key} (${p.year})</td><td>${p.case}<div class="note">${p.code}</div></td><td>${fmt(p.n)} ${p.unit}</td><td>${p.hw}<div class="note">${p.units} · ${p.tier}</div></td><td>${dur(p.hours)}</td></tr>`).join("")
+    : `<tr><td class="note">No timed complete run for ${fam} on ${dev} in the dataset.</td></tr>`;
+}
+
+function drawChart(out, limitH){
+  const svg=$("chart"), W=svg.clientWidth||640, H=190, L=140, R=20, T=12, rowH=(H-T-28)/out.length;
+  const vals=out.flatMap(o=>o.wall).filter(v=>isFinite(v)&&v>0).concat([limitH]);
+  if(!vals.length){ svg.innerHTML=""; return; }
+  let lo=Math.floor(Math.log10(Math.min(...vals))), hi=Math.ceil(Math.log10(Math.max(...vals))); if(hi-lo<2) hi=lo+2;
+  const x=v=>L+(Math.log10(v)-lo)/(hi-lo)*(W-L-R);
+  let s="";
+  const ticks=[[1/60,"1 min"],[1,"1 h"],[24,"1 day"],[24*7,"1 week"],[24*30,"1 month"],[24*365,"1 year"],[24*3650,"10 years"]].filter(([v])=>Math.log10(v)>=lo&&Math.log10(v)<=hi);
+  ticks.forEach(([v,l])=>{ s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H-24}" stroke="#e6e8ee"/><text x="${x(v)}" y="${H-8}" text-anchor="middle" fill="#5f6675">${l}</text>`; });
+  if(isFinite(limitH)&&limitH>0){ s+=`<line x1="${x(limitH)}" x2="${x(limitH)}" y1="${T}" y2="${H-24}" stroke="#b26a00" stroke-dasharray="4 3"/><text x="${x(limitH)+4}" y="${T+10}" fill="#b26a00">deadline per run</text>`; }
+  out.forEach((o,i)=>{ const y=T+i*rowH+rowH/2;
+    s+=`<text x="${L-8}" y="${y+4}" text-anchor="end">${o.name}</text>`;
+    if(isFinite(o.wall[1])){
+      s+=`<line x1="${x(o.wall[0])}" x2="${x(o.wall[2])}" y1="${y}" y2="${y}" stroke="#8a93a6" stroke-width="2"/>`;
+      s+=`<line x1="${x(o.wall[0])}" x2="${x(o.wall[0])}" y1="${y-6}" y2="${y+6}" stroke="#8a93a6" stroke-width="2"/><line x1="${x(o.wall[2])}" x2="${x(o.wall[2])}" y1="${y-6}" y2="${y+6}" stroke="#8a93a6" stroke-width="2"/>`;
+      s+=`<rect x="${L}" y="${y-7}" width="${Math.max(2,x(o.wall[1])-L)}" height="14" rx="3" fill="${o.st==="ok"?"#3a6ea5":o.st==="warn"?"#c98a2b":"#b3261e"}" opacity=".85"/>`;
+    }});
+  svg.innerHTML=s;
+}
+
+document.querySelectorAll("#dev button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("#dev button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); dev=b.dataset.v; compute(); });
+$("fam").onchange=()=>{ $("cfl").value=CFL[$("fam").value]; compute(); };
+$("mat").onchange=()=>{ $("c").style.display = $("mat").value==="custom"?"block":"none"; compute(); };
+document.querySelectorAll("input").forEach(i=>i.oninput=compute);
+window.onresize=compute;
+$("ds").textContent = `${D.n_records} cost records from ${D.n_studies} studies.`;
+$("acc").innerHTML = `The grind time of the same method on the same kind of hardware differs between studies by one to two orders of magnitude, because codes, contact, coupling and precision differ. When each study's grind time is predicted from the other studies of the same method and hardware (${D.loo.n} studies), the typical error is a factor of ${D.loo.median_factor.toFixed(0)}, and one study in five is off by more than a factor of ${D.loo.p80_factor.toFixed(0)}. Use the estimate to choose between a desktop, a workstation, a cluster and a national system, not to plan a schedule. Memory comes from the few studies that report memory use. The estimate covers one explicit run without mass scaling, adaptivity or output cost.`;
+compute();
+</script>
+</body>
+</html>
