@@ -164,7 +164,7 @@ function compute(){
   const G = D.grind[fam+"|"+dev];
   const alerts=[];
   if(!G){ alerts.push(`No published ${fam} runs on ${dev==="GPU"?"GPUs":"CPUs"} with a step count in the dataset; no estimate is possible for this combination.`); }
-  else if(G.n_studies<3){ alerts.push(`Only ${G.n_studies} study in the dataset for ${fam} on ${dev}; treat the estimate as a single anecdote.`); }
+  else if(G.n_studies<3){ alerts.push(`Only ${G.n_studies} ${G.n_studies===1?"study":"studies"} in the dataset for ${fam} on ${dev}s, so the estimate and its range are not reliable.`); }
   const work=N*steps;
   const res = G ? [G.min_ns, G.median_ns, G.max_ns].map(g=>g*1e-9*work/3600) : [NaN,NaN,NaN];   // core-h or GPU-h per run
   const unit = dev==="GPU" ? "GPU-hours" : "core-hours";
@@ -176,6 +176,8 @@ function compute(){
   const rate = dev==="GPU" ? +$("rg").value : +$("rc").value;
   const cost = res.map(r=>r*rate*runs);
   $("kCost").textContent = G? money(cost[1]) : "–"; $("kCostR").textContent = G? `range ${money(cost[0])} to ${money(cost[2])}` : "";
+
+  $("acc").textContent = (G && G.n_studies>1 ? `The grind time differs between the ${G.n_studies} studies for ${fam} on ${dev}s by up to a factor of ${Number((G.max_ns/G.min_ns).toPrecision(2)).toLocaleString("en-US")}, because codes, contact, coupling and precision differ. ` : "") + ACC;
 
   // tiers
   const tiers = dev==="GPU"
@@ -205,7 +207,7 @@ function compute(){
   const pool = D.pool.filter(p=>p.fam===fam && p.gpu===(dev==="GPU"));
   const sim = pool.map(p=>({...p, d:Math.abs(Math.log10(p.n/N))})).sort((a,b)=>a.d-b.d).slice(0,5);
   $("similar").innerHTML = sim.length ? `<tr><th>Study</th><th>Case</th><th>Size</th><th>Hardware</th><th>Run time</th></tr>` + sim.map(p=>
-    `<tr><td>${p.doi?`<a href="https://doi.org/${p.doi}" target="_blank" rel="noopener">${p.key}</a>`:p.key} (${p.year})</td><td>${p.case}<div class="note">${p.code}</div></td><td>${fmt(p.n)} ${p.unit}</td><td>${p.hw}<div class="note">${p.units} · ${p.tier}</div></td><td>${dur(p.hours)}</td></tr>`).join("")
+    `<tr><td>${p.doi?`<a href="https://doi.org/${p.doi}" target="_blank" rel="noopener">${p.label}</a>`:p.label} (${p.year})</td><td>${p.case}<div class="note">${p.code}</div></td><td>${fmt(p.n)} ${p.unit}</td><td>${p.hw}<div class="note">${p.units} · ${p.tier}</div></td><td>${dur(p.hours)}</td></tr>`).join("")
     : `<tr><td class="note">No timed complete run for ${fam} on ${dev} in the dataset.</td></tr>`;
 }
 
@@ -235,7 +237,7 @@ $("mat").onchange=()=>{ $("c").style.display = $("mat").value==="custom"?"block"
 document.querySelectorAll("input").forEach(i=>i.oninput=compute);
 window.onresize=compute;
 $("ds").textContent = `${D.n_records} cost records from ${D.n_studies} studies.`;
-$("acc").innerHTML = `The grind time of the same method on the same kind of hardware differs between studies by one to two orders of magnitude, because codes, contact, coupling and precision differ. When each study's grind time is predicted from the other studies of the same method and hardware (${D.loo.n} studies), the typical error is a factor of ${D.loo.median_factor.toFixed(0)}, and one study in five is off by more than a factor of ${D.loo.p80_factor.toFixed(0)}. Use the estimate to choose between a desktop, a workstation, a cluster and a national system, not to plan a schedule. Memory comes from the few studies that report memory use. The estimate covers one explicit run without mass scaling, adaptivity or output cost.`;
+const ACC = `When each study's grind time is predicted from the other studies of the same method and hardware (${D.loo.n_studies} studies), the typical error is a factor of ${D.loo.median_factor.toFixed(0)}, and one study in five is off by more than a factor of ${D.loo.p80_factor.toFixed(0)}. Use the estimate to choose between a desktop, a workstation, a cluster and a national system, not to plan a schedule. Memory comes from the few studies that report memory use. The estimate covers one explicit run without mass scaling, adaptivity or output cost.`;
 compute();
 </script>
 </body>
