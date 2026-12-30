@@ -122,7 +122,7 @@
       <h2>Wall-clock time per run by hardware tier</h2>
       <svg id="chart" width="100%" height="190" role="img" aria-label="Wall-clock time per run by hardware tier"></svg>
       <table id="tiers"></table>
-      <p class="note">Bars give the estimate from the median study; whiskers span the fastest and slowest study in the dataset for this method and hardware. Wall time assumes the parallel efficiency of the published runs, and no more than one GPU per million entities or one core per ten thousand.</p>
+      <p class="note">Bars give the estimate from the median study; whiskers span the fastest and slowest study in the dataset for this method and hardware. Wall time assumes the parallel efficiency of the published runs, and no more than one GPU per million entities or one core per ten thousand. T1 stands for up to eight cores of a desktop or laptop computer, T2 for a workstation or single server with up to 64 cores or for one or two GPUs, T3 for a cluster or more than two GPUs, and T4 for a supercomputer.</p>
     </div>
 
     <div class="card">
@@ -181,8 +181,8 @@ function compute(){
 
   // tiers
   const tiers = dev==="GPU"
-    ? [["T2 workstation", +$("g2").value], ["T3 cluster", +$("g3").value], ["T4 national system", +$("g4").value]]
-    : [["T1 desktop", +$("u1").value], ["T2 workstation", +$("u2").value], ["T3 cluster", +$("u3").value], ["T4 national system", +$("u4").value]];
+    ? [["T2 workstation", +$("g2").value], ["T3 cluster", +$("g3").value], ["T4 supercomputer", +$("g4").value]]
+    : [["T1 desktop", +$("u1").value], ["T2 workstation", +$("u2").value], ["T3 cluster", +$("u3").value], ["T4 supercomputer", +$("u4").value]];
   const minPer = dev==="GPU" ? 1e6 : 1e4;
   const budget=+$("budget").value, days=+$("days").value;
   const out = tiers.map(([name,u])=>{
@@ -237,7 +237,7 @@ $("mat").onchange=()=>{ $("c").style.display = $("mat").value==="custom"?"block"
 document.querySelectorAll("input").forEach(i=>i.oninput=compute);
 window.onresize=compute;
 $("ds").textContent = `${D.n_records} cost records from ${D.n_studies} studies.`;
-const ACC = `When each study's grind time is predicted from the other studies of the same method and hardware (${D.loo.n_studies} studies), the typical error is a factor of ${D.loo.median_factor.toFixed(0)}, and one study in five is off by more than a factor of ${D.loo.p80_factor.toFixed(0)}. Use the estimate to choose between a desktop, a workstation, a cluster and a national system, not to plan a schedule. Memory comes from the few studies that report memory use. The estimate covers one explicit run without mass scaling, adaptivity or output cost.`;
+const ACC = `When each study's grind time is predicted from the other studies of the same method and hardware (${D.loo.n_studies} studies), the typical error is a factor of ${D.loo.median_factor.toFixed(0)}, and one study in five is off by more than a factor of ${D.loo.p80_factor.toFixed(0)}. Use the estimate to choose between a desktop, a workstation, a cluster and a supercomputer, not to plan a schedule. Memory comes from the few studies that report memory use. The estimate covers one explicit run without mass scaling, adaptivity or output cost.`;
 compute();
 </script>
 </body>

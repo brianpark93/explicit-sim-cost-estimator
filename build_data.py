@@ -103,7 +103,7 @@ def hardware(s):
     s = re.sub(r"\s*\(paper:[^)]*\)|\s*\(\"x16 processor\"\)| per VTune; exact model NR", "", s)
     s = re.sub(r"\bmodel (?:NR|not stated)\b[^,)]*", "model not stated", s)
     s = re.sub(r"\((?:CPU )?NR\)", "(processor not stated)", s)
-    return "not stated" if s.strip() in ("NR", "") else s.replace("68 cores/node", "68 cores per node")
+    return "not stated" if re.match(r"(NR\b|$)", s.strip()) else s.replace("68 cores/node", "68 cores per node")
 
 
 pool, first = [], {}
@@ -122,10 +122,11 @@ for r in rows:
         continue
     kind, u = mf.parse_units(r["parallel_units"], r["hardware"])
     gpu = kind == "GPU" if kind else bool(re.search(r"GPU", r["parallel_units"]))
+    word = "GPU" if gpu else "thread" if re.fullmatch(r"\d+ threads?", r["parallel_units"].strip()) else "core"
     pool.append({"label": label(key), "year": bib[key]["year"], "case": re.sub(r"\s*\((?:SoftwareX companion|Sec\.|avg of|mean )[^)]*\)", "", case),
                  "code": CODE_SHORT.get(key, re.sub(r"\s*\(.*?(\)|$)", "", r["code"]).strip()), "fam": fam, "gpu": gpu,
                  "n": n, "unit": re.sub(r"\s*\(.*", "", r["size_unit"]).replace("+", " and "), "hw": hardware(r["hardware"]),
-                 "units": f"{u} {'GPU' if gpu else 'core'}{'s' if u > 1 else ''}" if u else "GPU" if gpu else "cores not stated",
+                 "units": f"{u} {word}{'s' if u > 1 else ''}" if u else "GPU" if gpu else "cores not stated",
                  "tier": tier, "hours": t / 3600, "doi": plain(bib[key].get("doi", ""))})
 bad = [(p["label"], f, p[f]) for p in pool for f in ("case", "code", "unit", "hw", "units") if re.search(r"\bNR\b|verify|\bsame\b|paper:|ambiguous|\b[A-Z][a-z]{2}\d{2}[a-z]?\b", p[f])]
 assert not bad, bad

@@ -14,7 +14,7 @@ window.COSTDATA = {
   },
   "Lagrangian FE|CPU": {
    "median_ns": 6543.102806635028,
-   "min_ns": 1680.0,
+   "min_ns": 2645.9786853684905,
    "max_ns": 799373.9664540514,
    "n_studies": 7,
    "studies": [
@@ -161,7 +161,7 @@ window.COSTDATA = {
    "min_B": 289.5850745654983,
    "max_B": 2666.6666666666665,
    "studies": [
-    "Szewc (2016)",
+    "Szewc (2017)",
     "Huang et al. (2022)",
     "Peng et al. (2022)",
     "Liu et al. (2024)"
@@ -339,7 +339,7 @@ window.COSTDATA = {
    "n": 190000.0,
    "unit": "particles",
    "hw": "Intel i9-14900K desktop",
-   "units": "1 core",
+   "units": "1 thread",
    "tier": "T1",
    "hours": 0.011111111111111112,
    "doi": ""
@@ -444,7 +444,7 @@ window.COSTDATA = {
    "n": 3200000.0,
    "unit": "material points",
    "hw": "Intel i9-10900K",
-   "units": "1 core",
+   "units": "1 thread",
    "tier": "T1",
    "hours": 1.6525,
    "doi": "10.5194/gmd-2021-200"
@@ -460,7 +460,7 @@ window.COSTDATA = {
    "unit": "material points",
    "hw": "GTX 1650 laptop",
    "units": "1 GPU",
-   "tier": "T1",
+   "tier": "T2",
    "hours": 0.008333333333333333,
    "doi": "10.5194/gmd-2021-200"
   },
@@ -505,7 +505,7 @@ window.COSTDATA = {
    "unit": "material points",
    "hw": "Fujitsu A64FX",
    "units": "288 cores",
-   "tier": "T3",
+   "tier": "T4",
    "hours": 38.34361111111111,
    "doi": "10.1007/s00366-024-02099-4"
   },
@@ -520,7 +520,7 @@ window.COSTDATA = {
    "unit": "material points",
    "hw": "Fujitsu A64FX",
    "units": "288 cores",
-   "tier": "T3",
+   "tier": "T4",
    "hours": 1.9127777777777777,
    "doi": "10.1007/s00366-024-02099-4"
   },
@@ -729,7 +729,7 @@ window.COSTDATA = {
    "n": 4080.0,
    "unit": "elements",
    "hw": "Intel Core i7-930 single thread",
-   "units": "1 core",
+   "units": "1 thread",
    "tier": "T1",
    "hours": 1.203111111111111,
    "doi": "10.1016/j.advengsoft.2015.04.003"
@@ -819,7 +819,7 @@ window.COSTDATA = {
    "n": 4891414.0,
    "unit": "particles",
    "hw": "Intel Xeon E5-2698",
-   "units": "16 cores",
+   "units": "16 threads",
    "tier": "T2",
    "hours": 77.5,
    "doi": "10.1007/s40571-016-0116-5"
@@ -834,7 +834,7 @@ window.COSTDATA = {
    "n": 4891414.0,
    "unit": "particles",
    "hw": "Intel Xeon E5-2698",
-   "units": "32 cores",
+   "units": "32 threads",
    "tier": "T2",
    "hours": 42.0,
    "doi": "10.1007/s40571-016-0116-5"
@@ -849,8 +849,8 @@ window.COSTDATA = {
    "n": 2098752.0,
    "unit": "particles",
    "hw": "Intel Core i9-14900K 3.2GHz",
-   "units": "32 cores",
-   "tier": "T1",
+   "units": "32 threads",
+   "tier": "T2",
    "hours": 16.8,
    "doi": "10.1016/j.compgeo.2024.106942"
   },
@@ -864,8 +864,8 @@ window.COSTDATA = {
    "n": 1894851.0,
    "unit": "particles",
    "hw": "Intel Core i9-14900K 3.2GHz",
-   "units": "32 cores",
-   "tier": "T1",
+   "units": "32 threads",
+   "tier": "T2",
    "hours": 112.8,
    "doi": "10.1016/j.compgeo.2024.106942"
   },
@@ -1195,13 +1195,13 @@ window.COSTDATA = {
    "unit": "particles",
    "hw": "Janus supercomputer (12 cores, 24 GB/node)",
    "units": "4608 cores",
-   "tier": "T3",
+   "tier": "T4",
    "hours": 40.0,
    "doi": "10.1007/s40571-018-0190-y"
   },
   {
    "label": "Zhang et al.",
-   "year": "2024",
+   "year": "2025",
    "case": "low-speed impact crater binary granular mixture dx 4 mm, single time-step",
    "code": "in-house ULSPH-TLSPH",
    "fam": "SPH",
@@ -1216,7 +1216,7 @@ window.COSTDATA = {
   },
   {
    "label": "Zhang et al.",
-   "year": "2024",
+   "year": "2025",
    "case": "low-speed impact crater binary granular mixture dx 4 mm, multiple time-step",
    "code": "in-house ULSPH-TLSPH",
    "fam": "SPH",
@@ -1231,7 +1231,7 @@ window.COSTDATA = {
   },
   {
    "label": "Zhang et al.",
-   "year": "2024",
+   "year": "2025",
    "case": "low-speed impact crater binary granular mixture dx 2 mm, single time-step",
    "code": "in-house ULSPH-TLSPH",
    "fam": "SPH",
@@ -1246,7 +1246,7 @@ window.COSTDATA = {
   },
   {
    "label": "Zhang et al.",
-   "year": "2024",
+   "year": "2025",
    "case": "low-speed impact crater binary granular mixture dx 2 mm, multiple time-step",
    "code": "in-house ULSPH-TLSPH",
    "fam": "SPH",
@@ -1261,7 +1261,7 @@ window.COSTDATA = {
   },
   {
    "label": "Zhang et al.",
-   "year": "2024",
+   "year": "2025",
    "case": "low-speed impact crater binary granular mixture dx 1.5 mm, single time-step",
    "code": "in-house ULSPH-TLSPH",
    "fam": "SPH",
@@ -1276,7 +1276,7 @@ window.COSTDATA = {
   },
   {
    "label": "Zhang et al.",
-   "year": "2024",
+   "year": "2025",
    "case": "low-speed impact crater binary granular mixture dx 1.5 mm, multiple time-step",
    "code": "in-house ULSPH-TLSPH",
    "fam": "SPH",
@@ -2061,8 +2061,8 @@ window.COSTDATA = {
    "code": "Abaqus/Explicit",
    "fam": "Lagrangian FE",
    "gpu": false,
-   "n": 2700000.0,
-   "unit": "DOF",
+   "n": 900000.0,
+   "unit": "nodes",
    "hw": "NASA K2 Westmere X5675",
    "units": "24 cores",
    "tier": "T3",
@@ -2076,8 +2076,8 @@ window.COSTDATA = {
    "code": "Abaqus/Explicit",
    "fam": "Lagrangian FE",
    "gpu": false,
-   "n": 2700000.0,
-   "unit": "DOF",
+   "n": 900000.0,
+   "unit": "nodes",
    "hw": "NASA K2 Westmere X5675",
    "units": "512 cores",
    "tier": "T3",
@@ -2091,8 +2091,8 @@ window.COSTDATA = {
    "code": "Abaqus/Explicit",
    "fam": "Lagrangian FE",
    "gpu": false,
-   "n": 2700000.0,
-   "unit": "DOF",
+   "n": 900000.0,
+   "unit": "nodes",
    "hw": "NASA K4 Skylake Gold 6148",
    "units": "480 cores",
    "tier": "T3",
@@ -2166,8 +2166,8 @@ window.COSTDATA = {
    "code": "LS-DYNA",
    "fam": "Euler/ALE",
    "gpu": false,
-   "n": 500000.0,
-   "unit": "DOF",
+   "n": 170000.0,
+   "unit": "nodes",
    "hw": "quad-core Pentium PC 3 GB",
    "units": "4 cores",
    "tier": "T1",
@@ -2230,7 +2230,7 @@ window.COSTDATA = {
    "unit": "clumps",
    "hw": "2x NVIDIA A100",
    "units": "2 GPUs",
-   "tier": "T3",
+   "tier": "T2",
    "hours": 30.0,
    "doi": "10.48550/ARXIV.2311.04648"
   },
@@ -2259,8 +2259,8 @@ window.COSTDATA = {
    "n": 398000.0,
    "unit": "material points",
    "hw": "Intel Core Ultra 9 285K (8 threads)",
-   "units": "8 cores",
-   "tier": "T2",
+   "units": "8 threads",
+   "tier": "T1",
    "hours": 18.055555555555557,
    "doi": "10.48550/ARXIV.2605.28525"
   },
@@ -2296,7 +2296,7 @@ window.COSTDATA = {
   },
   {
    "label": "Szewc",
-   "year": "2016",
+   "year": "2017",
    "case": "3D granular column collapse WCSPH, largest",
    "code": "GPU SPH",
    "fam": "SPH",
@@ -2311,7 +2311,7 @@ window.COSTDATA = {
   },
   {
    "label": "Szewc",
-   "year": "2016",
+   "year": "2017",
    "case": "2D granular column collapse WCSPH, largest",
    "code": "GPU SPH",
    "fam": "SPH",
@@ -2333,9 +2333,9 @@ window.COSTDATA = {
    "gpu": false,
    "n": 149900000.0,
    "unit": "cells and elements",
-   "hw": "homegrown HPC (processor not stated)",
+   "hw": "not stated",
    "units": "840 cores",
-   "tier": "T4",
+   "tier": "T3",
    "hours": 200.0,
    "doi": "10.1088/1402-4896/ad6e29"
   },
@@ -2410,7 +2410,7 @@ window.COSTDATA = {
    "unit": "elements",
    "hw": "Linux cluster (Red Hat Enterprise Linux 4.0), processor model not stated",
    "units": "64 cores",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 10.75,
    "doi": ""
   },
@@ -2425,7 +2425,7 @@ window.COSTDATA = {
    "unit": "elements",
    "hw": "Linux cluster (Red Hat Enterprise Linux 4.0), processor model not stated",
    "units": "64 cores",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 12.166666666666666,
    "doi": ""
   },
@@ -2500,7 +2500,7 @@ window.COSTDATA = {
    "unit": "elements",
    "hw": "DEAC cluster (Wake Forest), 48 CPUs, InfiniBand",
    "units": "48 cores",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 24.0,
    "doi": "10.1080/15389588.2015.1021418"
   },
@@ -2515,7 +2515,7 @@ window.COSTDATA = {
    "unit": "elements",
    "hw": "DEAC cluster (Wake Forest), 48 CPUs, InfiniBand",
    "units": "48 cores",
-   "tier": "T2",
+   "tier": "T3",
    "hours": 1.043611111111111,
    "doi": "10.1080/15389588.2015.1021418"
   },
@@ -3384,7 +3384,7 @@ window.COSTDATA = {
    "n": 300000.0,
    "unit": "particles",
    "hw": "Intel Core i7 940 (4 cores, 8 threads)",
-   "units": "4 cores",
+   "units": "4 threads",
    "tier": "T1",
    "hours": 1.7708333333333333,
    "doi": "10.1016/j.cpc.2012.10.015"
@@ -3399,7 +3399,7 @@ window.COSTDATA = {
    "n": 300000.0,
    "unit": "particles",
    "hw": "Intel Core i7 940 (4 cores, 8 threads)",
-   "units": "8 cores",
+   "units": "8 threads",
    "tier": "T1",
    "hours": 1.5038888888888888,
    "doi": "10.1016/j.cpc.2012.10.015"
@@ -3429,7 +3429,7 @@ window.COSTDATA = {
    "n": 503492.0,
    "unit": "particles",
    "hw": "Intel Core i7 940 (4 cores, 8 threads)",
-   "units": "8 cores",
+   "units": "8 threads",
    "tier": "T1",
    "hours": 3.2,
    "doi": "10.1016/j.cpc.2012.10.015"
@@ -3489,7 +3489,7 @@ window.COSTDATA = {
    "n": 1011354.0,
    "unit": "particles",
    "hw": "Intel Core i7 940 (4 cores, 8 threads)",
-   "units": "8 cores",
+   "units": "8 threads",
    "tier": "T1",
    "hours": 9.1,
    "doi": "10.1016/j.cpc.2012.10.015"
