@@ -55,13 +55,14 @@
   .lead > div { display:grid; grid-template-columns:33ch 14ch 1fr; }
   .lead dt { overflow:hidden; white-space:nowrap; margin-right:2ch; } .lead dt::after { content:"..............................."; color:var(--dim); }
   .msg { margin-top:var(--l); padding-left:13ch; text-indent:-13ch; } .msg b { display:inline-block; width:13ch; text-indent:0; }
-  pre { font:inherit; overflow:hidden; will-change:transform; }
   .key { margin:var(--l) 0; display:flex; flex-wrap:wrap; column-gap:3ch; }
   table { border-collapse:collapse; width:100%; } th { font-weight:normal; color:var(--dim); text-align:left; vertical-align:bottom; }
   td, th { padding:0 3ch 0 0; vertical-align:top; } td:last-child, th:last-child { padding-right:0; } .n { text-align:right; white-space:nowrap; }
   .dash td { max-width:0; overflow:hidden; white-space:nowrap; color:var(--dim); user-select:none; }
-  #tiers b { display:inline-block; width:10ch; text-align:right; } #tiers .rng { margin-left:3ch; white-space:nowrap; } #tiers .sum { display:none; }
-  .st { white-space:nowrap; } .st.warn { font-weight:bold; } .st.warn::before { content:"! "; } .st.bad { background:var(--ink); color:#fff; padding:0 1ch; margin-left:-1ch; }
+  .over { background:var(--ink); color:#fff; padding:0 1ch; white-space:nowrap; }
+  #chart { display:block; width:100%; } #chart text { font:inherit; fill:var(--ink); } #chart .b { font-weight:bold; } #chart .d { fill:var(--dim); } #chart .u { fill:var(--edit); } #chart .w { fill:#fff; }
+  #chart .halo { paint-order:stroke; stroke:#fff; stroke-width:5px; stroke-linejoin:round; }
+  .key svg { width:4ch; height:.8em; margin-right:1ch; vertical-align:-.08em; }
   #similar tr:not(.dash) + tr:not(.dash) td { padding-top:var(--l); }
   .defs { margin-top:var(--l); } .defs > div { display:grid; grid-template-columns:4ch 1fr; color:var(--dim); }
   .text { max-width:90ch; } .text + .text { margin-top:var(--l); }
@@ -74,7 +75,7 @@
     body { font-size:12.5px; --l:18px; padding-inline:1.5ch; } .box { padding:0 2ch; } .rule { margin:0 -1ch; }
     h2 { letter-spacing:.5ch; }
     .lead > div { grid-template-columns:31ch 1fr; } .lead dt { margin-right:1ch; } .lead dd + dd { grid-column:1 / -1; padding-left:4ch; }
-    .long { display:none; } td, th { padding-right:2ch; } #tiers b { width:auto; } #tiers .rng, #tiers .sum { display:block; margin-left:0; white-space:normal; } #tiers .all { display:none; }
+    td, th { padding-right:2ch; }
   }
   @media (pointer:coarse) { input[type=number], select { height:calc(2 * var(--l)); } .sel::after { top:calc(.5 * var(--l)); } .radio span, summary { display:inline-block; padding:calc(.5 * var(--l)) 0; } }
 </style>
@@ -188,9 +189,13 @@
 
   <section id="elapsed">
     <h2>Elapsed time per run</h2>
-    <pre id="chart" role="img" aria-label="Elapsed time per run on each hardware tier. The table below gives the values."></pre>
-    <p class="key dim"><span># median study</span><span>|---| fastest to slowest study</span><span>: your deadline per run</span></p>
-    <table id="tiers"></table>
+    <svg id="chart" role="img"></svg>
+    <p class="key dim">
+      <span><svg><rect x=".5" y=".5" width="96%" height="90%" fill="url(#hatch)" stroke="#111"/></svg>fastest to slowest study</span>
+      <span><svg style="width:1.2ch"><rect width="6" height="100%" fill="#111"/></svg>median study</span>
+      <span><svg><rect x=".5" y=".5" width="96%" height="90%" fill="url(#late)"/></svg>past your deadline</span>
+    </p>
+    <p class="dim" id="small"></p>
     <dl class="defs">
       <div><dt>T1</dt><dd>up to eight cores of a desktop or laptop computer</dd></div>
       <div><dt>T2</dt><dd>a workstation or single server with up to 64 cores, or one or two GPUs</dd></div>
@@ -236,6 +241,7 @@ function dur(h){ if(!isFinite(h)) return "-"; const s=h*3600;
   if(h<24*365) return fmt(h/24)+" days"; return fmt(h/24/365)+" years"; }
 function bytes(b){ const u=["B","kB","MB","GB","TB"]; let i=0; while(b>=1000&&i<4){b/=1000;i++;} return fmt(b)+" "+u[i]; }
 function money(x){ return "$"+(x>=100? Math.round(x).toLocaleString("en-US") : x.toFixed(2)); }
+function times(x){ return (x<10 ? x.toFixed(1) : Math.round(x).toLocaleString("en-US"))+" x"; }
 function clock(t=new Date()){ const p=n=>String(n).padStart(2,"0"); return [`${p(t.getMonth()+1)}/${p(t.getDate())}/${t.getFullYear()}`, `${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`]; }
 
 function compute(){
@@ -251,33 +257,28 @@ function compute(){
   else if(G.n_studies<3) msg.push(["Warning", `Only ${G.n_studies} ${G.n_studies===1?"study":"studies"} in the dataset for ${fam} on ${dev}s, so the estimate and its range are not reliable.`]);
   const res = G ? [G.min_ns, G.median_ns, G.max_ns].map(g=>g*1e-9*N*steps/3600) : [NaN,NaN,NaN];          // core-hours or GPU-hours per run
   const cost = res.map(r=>r*(gpu ? +$("rg").value : +$("rc").value)*runs), memB = M ? N*M.median_B : NaN;
+  const budget=+$("budget").value, days=+$("days").value;
   const row = (name, val, more="") => `<div><dt>${name}</dt><dd><b>${val}</b></dd><dd class="dim">${more}</dd></div>`;
   $("est").innerHTML = row("time step", fmt(dt)+" s") + row("number of time steps", fmt(steps)) +
     row(`${unit} time per entity and step`, G ? fmt(G.median_ns)+" ns" : "-", G ? `${fmt(G.min_ns)} to ${fmt(G.max_ns)} ns, ${G.n_studies} ${G.n_studies===1?"study":"studies"}` : "") +
     row(`${unit}-hours per run`, fmt(res[1]), G ? `${fmt(res[0])} to ${fmt(res[2])}` : "") +
-    row("cost of all runs", G ? money(cost[1]) : "-", G ? `${money(cost[0])} to ${money(cost[2])}` : "") +
+    row("cost of all runs", G ? money(cost[1]) : "-", G ? `${money(cost[0])} to ${money(cost[2])}, ${cost[1]>budget ? `<span class="over">${times(cost[1]/budget)} your budget</span>` : "within your budget"}` : "") +
     row("memory", M ? bytes(memB) : "-", M ? `${Math.round(M.median_B)} B per entity, from ${esc(M.studies.join(", "))}` : "no published memory use for this method");
 
   // hardware tiers
   const tiers = (gpu ? [["T2","workstation","g2"],["T3","cluster","g3"],["T4","supercomputer","g4"]] : [["T1","desktop","u1"],["T2","workstation","u2"],["T3","cluster","u3"],["T4","supercomputer","u4"]]);
-  const budget=+$("budget").value, days=+$("days").value;
   const out = tiers.map(([tier,name,id])=>{
-    const u=+$(id).value, ue=Math.max(1, Math.min(u, Math.floor(N/(gpu?1e6:1e4)))), wall=res.map(r=>r/ue), total=wall[1]*runs/24;
-    let st="ok", lab="feasible";
-    if(total>days || cost[1]>budget){ st = (total>days*10 || cost[1]>budget*10) ? "bad":"warn"; lab = st==="bad" ? "out of reach" : "tight"; }
-    if(gpu && M && memB/ue > 80e9){ st="bad"; lab="exceeds GPU memory"; }
-    return {tier,name,u,ue,wall,st,lab};
+    const u=+$(id).value, ue=Math.max(1, Math.min(u, Math.floor(N/(gpu?1e6:1e4)))), wall=res.map(r=>r/ue), total=wall[1]*runs;
+    const fits=!(gpu && M && memB/ue > 80e9), late=total>days*24;
+    return {name:`${tier} ${name}`, units:`${ue.toLocaleString("en-US")} ${unit}${ue>1?"s":""}${ue<u?"*":""}`, wall, ok:fits&&!late, lab:!fits?"exceeds GPU memory":late?`${times(total/days/24)} deadline`:"in time", all:runs>1?`all runs ${dur(total)}`:""};
   });
   if(gpu && M && memB > 24e9) msg.push(["Warning", `The estimated memory of ${bytes(memB)} exceeds a consumer GPU with 24 GB. A single run needs a data-center GPU or several GPUs.`]);
   if(!gpu && M && memB > 256e9) msg.push(["Warning", `The estimated memory of ${bytes(memB)} exceeds a typical workstation, so the run needs distributed memory.`]);
   if(t/dt > 1e8 && !(+$("steps").value>0)) msg.push(["Warning", "The run needs more than 1.0E+08 time steps. Check the smallest size and the wave speed, or consider mass scaling or an implicit method for slow processes."]);
   $("alerts").innerHTML = msg.map(([k,m])=>`<p class="msg"><b>*** ${k}</b>${m}</p>`).join("");
-  const small = out.find(o=>o.ue<o.u);
-  $("tiers").innerHTML = `<tr><th>tier</th><th class="n">${gpu?"GPUs":"cores"}</th><th>time per run</th>${runs>1?`<th class="n all">all runs</th>`:""}<th>within your limits</th></tr>` + DASH +
-    out.map(o=>`<tr><td>${o.tier}<span class="long"> ${o.name}</span></td><td class="n">${o.ue.toLocaleString("en-US")}${o.ue<o.u?"*":" "}</td><td><b>${dur(o.wall[1])}</b><span class="rng dim">${dur(o.wall[0])} to ${dur(o.wall[2])}</span>${runs>1?`<span class="sum">all runs ${dur(o.wall[1]*runs)}</span>`:""}</td>` +
-      `${runs>1?`<td class="n all">${dur(o.wall[1]*runs)}</td>`:""}<td><span class="st ${o.st}">${o.lab}</span></td></tr>`).join("") + DASH +
-    (small ? `<tr><td colspan="9" class="dim">* the model is too small to use more than ${small.ue.toLocaleString("en-US")} ${gpu?"GPU":"core"}${small.ue>1?"s":""}</td></tr>` : "");
-  $("elapsed").hidden = !G; if(G) chart(out, days*24/runs);
+  const small = out.find(o=>o.units.endsWith("*"));
+  $("small").textContent = small ? `* the model is too small to use more than ${small.units.slice(0,-1)}` : "";
+  $("elapsed").hidden = !G; if(G) chart(out, days*24/runs, runs>1?" per run":"");
 
   // published runs
   const sim = D.pool.filter(p=>p.fam===fam && p.gpu===gpu).map(p=>({...p, d:Math.abs(Math.log10(p.n/N))})).sort((a,b)=>a.d-b.d).slice(0,5);
@@ -293,20 +294,34 @@ function compute(){
   $("term").textContent = G ? "Normal termination" : "Error termination"; $("done").textContent = clock().join(" ");
 }
 
-/* elapsed time on a logarithmic axis, drawn with characters */
-function chart(out, limitH){
-  const box=$("chart"), W=Math.min(98, Math.floor(box.clientWidth/($("ruler").getBoundingClientRect().width/100))), L=W<64?4:18, P=W-L;
-  const vals=out.flatMap(o=>o.wall).concat(limitH).filter(v=>isFinite(v)&&v>0);
-  let lo=Math.log10(Math.min(...vals)), hi=Math.log10(Math.max(...vals)); const pad=Math.max(.25,(2-(hi-lo))/2); lo-=pad; hi+=pad;
-  const X=v=>Math.round((Math.log10(v)-lo)/(hi-lo)*(P-1)), put=(a,i,s)=>{ for(let k=0;k<s.length;k++) if(i+k>=0&&i+k<P) a[i+k]=s[k]; };
-  const ticks=[[1/3.6e6,"1 ms"],[1/3600,"1 s"],[1/60,"1 min"],[1,"1 h"],[24,"1 day"],[168,"1 week"],[720,"1 month"],[8760,"1 year"],[87600,"10 years"],[876000,"100 years"]].filter(([v])=>X(v)>=0&&X(v)<P);
-  const head=Array(P).fill(" "); let free=0;
-  ticks.forEach(([v,l])=>{ const i=Math.min(P-l.length, Math.max(0, X(v)-(l.length>>1))); if(i>=free){ put(head,i,l); free=i+l.length+1; } });
-  const base=()=>{ const a=Array(P).fill(" "); ticks.forEach(([v])=>a[X(v)]="."); if(isFinite(limitH)&&limitH>0) a[X(limitH)]=":"; return a; };
-  const line=(name,a)=>name.padEnd(L)+a.join("").replace("#","<b>#</b>");
-  box.innerHTML=[line("",head), line("",base()), ...out.map(o=>{ const a=base();
-    if(o.wall.every(v=>v>0&&isFinite(v))){ const [i,m,j]=o.wall.map(X); for(let k=i;k<=j;k++) if(a[k]!==":") a[k]="-"; a[i]=a[j]="|"; a[m]="#"; }
-    return line(W<64?o.tier:`${o.tier} ${o.name}`, a); }), line("",base())].join("\n");
+/* elapsed time: a scale like that of a slide rule, one hatched range per tier, and the deadline as the hairline */
+const UNITS=[[1/3.6e6,"1 ms"],[1/3600,"1 s"],[1/60,"1 min"],[1,"1 h"],[24,"1 day"],[168,"1 wk"],[720,"1 mo"],[8760,"1 yr"],[87600,"10 yr"],[876000,"100 yr"]];
+const MINOR=[...[2,5,10,20,30].flatMap(v=>[v/3600,v/60]), 2,3,4,6,8,12,16,20, ...[2,3,4,5,6].map(v=>24*v), 336,504, ...[2,3,4,5,6,7,8,9,10,11].map(v=>720*v), ...[2,3,4,5,6,7,8,9].flatMap(v=>[8760*v,87600*v])];
+function chart(out, limit, per){
+  const svg=$("chart"), l=parseFloat(getComputedStyle(document.body).lineHeight), cw=$("ruler").getBoundingClientRect().width/100, W=svg.getBoundingClientRect().width;
+  const small=W<72*cw, a=small?.5:Math.round(18*cw)+.5, b=Math.round(W-(small?0:22*cw))-.5, pads=[0,2].map(j=>Math.max(...out.map(o=>dur(o.wall[j]).length))*cw+13), P=(small?3.5:2.75)*l, top=Math.round(2.1*l)+.5, H=Math.round(top+out.length*P+.45*l)+.5;
+  const lim=limit>0&&isFinite(limit), v=out.flatMap(o=>o.wall).concat(lim?limit:[]).filter(x=>x>0&&isFinite(x)), lo=Math.log10(Math.min(...v)), hi=Math.log10(Math.max(...v)), span=Math.max(hi-lo,1);
+  const X=x=>a+pads[0]+(Math.log10(x)-lo+(span-hi+lo)/2)/span*(b-a-pads[0]-pads[1]), inside=x=>X(x)>a+2&&X(x)<b-2, f=x=>x.toFixed(1);
+  const text=(x,y,t,c="",anchor="start")=>`<text x="${f(x)}" y="${f(y)}" class="${c}" text-anchor="${anchor}">${t}</text>`, line=(x1,y1,x2,y2,more="")=>`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" ${more}/>`;
+  let s=`<defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><rect width="1.2" height="5" fill="#111"/></pattern>
+    <pattern id="late" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="1.3" height="1.3" fill="#7f9bd8"/></pattern></defs>`;
+  if(lim) s+=`<rect x="${f(X(limit))}" y="${top}" width="${f(b-X(limit))}" height="${H-top}" fill="url(#late)"/>`;
+  // scale
+  let free=a;
+  UNITS.filter(([x])=>inside(x)).forEach(([x,t])=>{ const w=t.length*cw, i=Math.min(b-w-4, Math.max(a+4, X(x)-w/2)); s+=line(X(x),top,X(x),H,'stroke="#999" stroke-dasharray="1 3"')+line(X(x),top,X(x),top-.62*l,'stroke="#111" stroke-width="1.5"'); if(i>=free){ s+=text(i,1.05*l,t); free=i+w+.6*cw; } });
+  MINOR.filter(inside).forEach(x=>{ s+=line(X(x),top,X(x),top-.32*l,'stroke="#111"'); });
+  s+=`<rect x="${a}" y=".5" width="${b-a}" height="${H-.5}" fill="none" stroke="#111"/>`+line(a,top,b,top,'stroke="#111"');
+  // ranges
+  const labels=[];
+  out.forEach((o,i)=>{ const y0=top+i*P+(small?l:0), y1=y0+l, y2=y0+2*l-1, h=.8*l;
+    if(o.wall.every(x=>x>0&&isFinite(x))){ const [p,m,q]=o.wall.map(X);
+      s+=`<rect x="${f(p)}" y="${f(y2-h/2)}" width="${f(Math.max(1,q-p))}" height="${f(h)}" fill="url(#hatch)" stroke="#111"/><rect x="${f(m-3)}" y="${f(y2-h/2-4)}" width="6" height="${f(h+8)}" fill="#111"/>`;
+      const w=dur(o.wall[1]).length*cw/2; labels.push(text(Math.min(b-w-4,Math.max(a+w+4,m)),y1,dur(o.wall[1]),"b halo","middle"), text(p-7,y2+.3*l,dur(o.wall[0]),"d halo","end"), text(q+7,y2+.3*l,dur(o.wall[2]),"d halo")); }
+    const verdict=(x,y,anchor)=>{ const w=(o.lab.length+2)*cw, x0=anchor==="end"?x-w:x; return o.ok ? text(x,y,o.lab,"",anchor) : `<rect x="${f(x0)}" y="${f(y-.75*l)}" width="${f(w)}" height="${f(l)}" fill="#111"/>`+text(x0+cw,y,o.lab,"w"); };
+    if(small) labels.push(text(a+6,y0+.2*l,`<tspan class="b">${o.name}</tspan>, ${o.units}`,"halo"), verdict(b-6,y0+.2*l,"end"), o.all?text(b-6,y1+.2*l,o.all,"d halo","end"):"");
+    else labels.push(text(0,y1,o.name,"b"), text(0,y2+.3*l,o.units,"d"), verdict(b+2*cw,y2+.3*l), o.all?text(b+2*cw,y1,o.all,"d"):""); });
+  if(lim){ const x=X(limit), t=`your deadline, ${dur(limit)}${per}`, w=t.length*cw/2; s+=line(x,top-.62*l,x,H+.35*l,'stroke="#0a3fb0" stroke-width="2"'); labels.push(text(Math.min(W-w,Math.max(w,x)),H+1.25*l,t,"u","middle")); }
+  svg.innerHTML=s+labels.join(""); svg.setAttribute("height",Math.ceil(H+1.6*l)); svg.setAttribute("aria-label","Elapsed time per run. "+out.map(o=>`${o.name}, ${o.units}: ${dur(o.wall[1])}, from ${dur(o.wall[0])} to ${dur(o.wall[2])}, ${o.lab}`).join(". ")+".");
 }
 
 $("ruler").textContent="0".repeat(100);
