@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Explicit simulation cost estimator (prototype)</title>
+<style>
+  /* Text only: one monospace font on a grid of 1ch by --l, so that the frame, the leaders and the chart are ordinary characters. */
+  :root { --l:19px; --ink:#111; --dim:#606060; --edit:#0a3fb0; --field:#eef2fb; color-scheme:light; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#fff; color:var(--ink); font:14px/var(--l) Consolas, Menlo, "DejaVu Sans Mono", "Liberation Mono", monospace;
+         font-variant-ligatures:none; -webkit-text-size-adjust:100%; padding:var(--l) 3ch calc(3 * var(--l));
+         display:grid; grid-template-columns:60ch minmax(0,98ch); column-gap:6ch; align-items:start; }
+  .dim { color:var(--dim); }
+  a { color:var(--edit); text-underline-offset:2px; }
+  [hidden] { display:none !important; }
+  #ruler { position:absolute; visibility:hidden; white-space:pre; }
+
+  /* frame of underscores and pipes */
+  .box { position:relative; max-width:60ch; padding:0 3ch; }
+  .bar { position:absolute; top:var(--l); bottom:0; width:1ch; overflow:hidden; overflow-wrap:anywhere; user-select:none; will-change:transform; }
+  .bar.l { left:0; } .bar.r { right:0; }
+  .rule { height:var(--l); margin:0 -2ch; overflow:hidden; white-space:nowrap; user-select:none; }
+  .gap { height:var(--l); }
+  #now { white-space:pre; }
+  h1 { font:inherit; font-weight:bold; word-spacing:1ch; }
+  .kv { display:grid; grid-template-columns:auto 1fr; column-gap:1ch; }
+
+  /* input deck */
+  .kw { font-weight:bold; }
+  .cmt { position:relative; padding-left:3ch; color:var(--dim); }
+  .cmt::before { content:"$$$$$$$$$$$$"; position:absolute; left:0; top:0; bottom:0; width:1ch; overflow:hidden; overflow-wrap:anywhere; }
+  .card { display:grid; grid-template-columns:1ch 1fr 1fr; grid-template-rows:auto auto; grid-auto-flow:column; column-gap:2ch; }
+  .card::before { content:"$#"; grid-row:1 / 3; color:var(--dim); }
+  .card.one { grid-template-columns:1ch 1fr; } .card.three { grid-template-columns:1ch 1fr 1fr 1fr; } .card.four { grid-template-columns:1ch 1fr 1fr 1fr 1fr; }
+  .card > label, .card > .lab { color:var(--dim); text-align:right; align-self:end; }
+  .card.words > label, .card.words > .lab { text-align:left; }
+  input[type=number], select { appearance:none; -moz-appearance:textfield; border:0; border-radius:0; background:var(--field); color:var(--edit); font:inherit; width:100%; height:var(--l); }
+  input[type=number] { text-align:right; }
+  input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  input::placeholder { color:var(--dim); opacity:1; }
+  .sel { position:relative; display:block; } .sel::after { content:"v"; position:absolute; right:1ch; top:0; color:var(--edit); pointer-events:none; }
+  select { padding-right:3ch; cursor:pointer; } option { background:#fff; color:var(--ink); }
+  .radio { display:flex; gap:3ch; } .radio input { position:absolute; opacity:0; } .radio span { cursor:pointer; }
+  .radio span::before { content:"( ) "; white-space:pre; } .radio :checked + span { color:var(--edit); } .radio :checked + span::before { content:"(*) "; }
+  summary { list-style:none; cursor:pointer; color:var(--edit); } summary::-webkit-details-marker { display:none; }
+  summary::before { content:"[+] "; } details[open] > summary::before { content:"[-] "; }
+  input:focus, select:focus, summary:focus-visible, .radio input:focus-visible + span, a:focus-visible { outline:0; background:var(--ink); color:#fff; }   /* reverse video */
+  .sel:focus-within::after { color:#fff; }
+
+  /* output */
+  h2 { font:inherit; font-weight:bold; letter-spacing:1ch; word-spacing:1ch; margin-bottom:var(--l); }
+  section { margin-bottom:calc(2 * var(--l)); }
+  .lead > div { display:grid; grid-template-columns:33ch 14ch 1fr; }
+  .lead dt { overflow:hidden; white-space:nowrap; margin-right:2ch; } .lead dt::after { content:"..............................."; color:var(--dim); }
+  .msg { margin-top:var(--l); padding-left:13ch; text-indent:-13ch; } .msg b { display:inline-block; width:13ch; text-indent:0; }
+  pre { font:inherit; overflow:hidden; will-change:transform; }
+  .key { margin:var(--l) 0; display:flex; flex-wrap:wrap; column-gap:3ch; }
+  table { border-collapse:collapse; width:100%; } th { font-weight:normal; color:var(--dim); text-align:left; vertical-align:bottom; }
+  td, th { padding:0 3ch 0 0; vertical-align:top; } td:last-child, th:last-child { padding-right:0; } .n { text-align:right; white-space:nowrap; }
+  .dash td { max-width:0; overflow:hidden; white-space:nowrap; color:var(--dim); user-select:none; }
+  #tiers b { display:inline-block; width:10ch; text-align:right; } #tiers .rng { margin-left:3ch; white-space:nowrap; } #tiers .sum { display:none; }
+  .st { white-space:nowrap; } .st.warn { font-weight:bold; } .st.warn::before { content:"! "; } .st.bad { background:var(--ink); color:#fff; padding:0 1ch; margin-left:-1ch; }
+  #similar tr:not(.dash) + tr:not(.dash) td { padding-top:var(--l); }
+  .defs { margin-top:var(--l); } .defs > div { display:grid; grid-template-columns:4ch 1fr; color:var(--dim); }
+  .text { max-width:90ch; } .text + .text { margin-top:var(--l); }
+  .end { display:flex; flex-wrap:wrap; justify-content:space-between; max-width:90ch; } .end b { letter-spacing:1ch; word-spacing:2ch; }
+
+  @media (min-width:1700px) { body { font-size:16px; --l:21px; } }
+  @media (max-width:1240px) { body { font-size:13px; --l:18px; column-gap:4ch; grid-template-columns:58ch minmax(0,98ch); } }
+  @media (max-width:1060px) { body { display:block; max-width:96ch; font-size:14px; --l:19px; } main { margin-top:calc(2 * var(--l)); } }
+  @media (max-width:640px) {
+    body { font-size:12.5px; --l:18px; padding-inline:1.5ch; } .box { padding:0 2ch; } .rule { margin:0 -1ch; }
+    h2 { letter-spacing:.5ch; }
+    .lead > div { grid-template-columns:31ch 1fr; } .lead dt { margin-right:1ch; } .lead dd + dd { grid-column:1 / -1; padding-left:4ch; }
+    .long { display:none; } td, th { padding-right:2ch; } #tiers b { width:auto; } #tiers .rng, #tiers .sum { display:block; margin-left:0; white-space:normal; } #tiers .all { display:none; }
+  }
+  @media (pointer:coarse) { input[type=number], select { height:calc(2 * var(--l)); } .sel::after { top:calc(.5 * var(--l)); } .radio span, summary { display:inline-block; padding:calc(.5 * var(--l)) 0; } }
+</style>
+</head>
+<body>
+<span id="ruler" aria-hidden="true"></span>
+
+<div>
+  <p id="now"></p>
+  <div class="box">
+    <span class="bar l" aria-hidden="true"></span><span class="bar r" aria-hidden="true"></span>
+    <header>
+      <div class="rule" aria-hidden="true"></div>
+      <div class="gap"></div>
+      <h1>Explicit Simulation Cost Estimator</h1>
+      <div class="gap"></div>
+      <p>How much computer does my explicit simulation need?</p>
+      <p><a href="https://github.com/brianpark93/explicit-sim-cost-estimator">github.com/brianpark93/explicit-sim-cost-estimator</a></p>
+      <div class="rule" aria-hidden="true"></div>
+      <div class="gap"></div>
+      <div class="kv"><span>Version : prototype</span><span id="vdate" class="n"></span><span>Records : <span id="nrec"></span></span><span id="vtime" class="n"></span></div>
+      <div class="gap"></div>
+      <p>Features enabled in this version:</p>
+      <p>&nbsp; Lagrangian FE, Euler/ALE, SPH, MPM, DEM</p>
+      <p>&nbsp; CPU cores and GPUs, four hardware tiers</p>
+      <div class="gap"></div>
+      <p>Precision : <span id="prec"></span></p>
+      <p>Read the accuracy note before relying on a number</p>
+      <div class="rule" aria-hidden="true"></div>
+    </header>
+    <div class="gap"></div>
+    <form id="deck" onsubmit="return false">
+      <p class="kw">*KEYWORD</p>
+      <p class="cmt">change a value and the estimate follows</p>
+      <p class="kw">*METHOD</p>
+      <div class="card words">
+        <label for="fam">method</label>
+        <span class="sel"><select id="fam"><option>Lagrangian FE</option><option>Euler/ALE</option><option>SPH</option><option>MPM</option><option>DEM</option></select></span>
+        <span class="lab" id="devlab">hardware</span>
+        <span class="radio" role="radiogroup" aria-labelledby="devlab">
+          <label><input type="radio" name="dev" value="CPU" checked><span>CPU</span></label>
+          <label><input type="radio" name="dev" value="GPU"><span>GPU</span></label>
+        </span>
+      </div>
+      <p class="kw">*MODEL</p>
+      <div class="card">
+        <label for="N" id="Nlab"></label><input id="N" type="number" value="2000000" min="1">
+        <label for="h" id="hlab"></label><input id="h" type="number" value="10" min="0.0001" step="any">
+      </div>
+      <p class="kw">*CONTROL_TERMINATION</p>
+      <div class="card">
+        <label for="tphys">simulated time (s)</label><input id="tphys" type="number" value="0.05" step="any" min="0">
+        <label for="runs">number of runs</label><input id="runs" type="number" value="1" min="1">
+      </div>
+      <p class="kw">*MATERIAL</p>
+      <div class="card words one">
+        <label for="mat">fastest material, sets the time step</label>
+        <span class="sel"><select id="mat">
+          <option value="5000">Steel, about 5000 m/s</option>
+          <option value="5100">Aluminum, about 5100 m/s</option>
+          <option value="3500" selected>Concrete, about 3500 m/s</option>
+          <option value="4000">Rock, about 4000 m/s</option>
+          <option value="300">Soil or sand, about 300 m/s</option>
+          <option value="50">Water in SPH (10 x flow speed), about 50 m/s</option>
+          <option value="7000">Explosive products, about 7000 m/s</option>
+          <option value="custom">other wave speed</option>
+        </select></span>
+      </div>
+      <div class="card one" id="cbox" hidden><label for="c">wave speed (m/s)</label><input id="c" type="number" value="3500" step="any"></div>
+      <p class="cmt" id="dthint"></p>
+      <p class="kw">*LIMITS</p>
+      <div class="card">
+        <label for="budget">total budget (USD)</label><input id="budget" type="number" value="500">
+        <label for="days">deadline (days)</label><input id="days" type="number" value="14">
+      </div>
+      <details>
+        <summary>optional cards: time step, hardware, prices</summary>
+        <p class="kw">*CONTROL_TIMESTEP</p>
+        <div class="card">
+          <label for="cfl">Courant factor</label><input id="cfl" type="number" step="any" value="0.9">
+          <label for="steps">number of time steps</label><input id="steps" type="number" placeholder="auto">
+        </div>
+        <p class="kw">*HARDWARE</p>
+        <div class="card four">
+          <label for="u1">cores T1</label><input id="u1" type="number" value="8"><label for="u2">T2</label><input id="u2" aria-label="cores on T2" type="number" value="64">
+          <label for="u3">T3</label><input id="u3" aria-label="cores on T3" type="number" value="512"><label for="u4">T4</label><input id="u4" aria-label="cores on T4" type="number" value="8192">
+        </div>
+        <div class="card three">
+          <label for="g2">GPUs T2</label><input id="g2" type="number" value="1"><label for="g3">T3</label><input id="g3" aria-label="GPUs on T3" type="number" value="8">
+          <label for="g4">T4</label><input id="g4" aria-label="GPUs on T4" type="number" value="64">
+        </div>
+        <p class="kw">*PRICE</p>
+        <div class="card">
+          <label for="rc">USD per core-hour</label><input id="rc" type="number" step="any" value="0.035">
+          <label for="rg">USD per GPU-hour</label><input id="rg" type="number" step="any" value="2.45">
+        </div>
+        <p class="cmt">academic rates of one university center (2026), cloud prices are typically 1 to 3 times higher</p>
+      </details>
+      <p class="kw">*END</p>
+    </form>
+    <div class="rule" aria-hidden="true"></div>
+  </div>
+</div>
+
+<main>
+  <section>
+    <h2>Estimate</h2>
+    <dl class="lead" id="est"></dl>
+    <div id="alerts"></div>
+  </section>
+
+  <section id="elapsed">
+    <h2>Elapsed time per run</h2>
+    <pre id="chart" role="img" aria-label="Elapsed time per run on each hardware tier. The table below gives the values."></pre>
+    <p class="key dim"><span># median study</span><span>|---| fastest to slowest study</span><span>: your deadline per run</span></p>
+    <table id="tiers"></table>
+    <dl class="defs">
+      <div><dt>T1</dt><dd>up to eight cores of a desktop or laptop computer</dd></div>
+      <div><dt>T2</dt><dd>a workstation or single server with up to 64 cores, or one or two GPUs</dd></div>
+      <div><dt>T3</dt><dd>a cluster, or more than two GPUs</dd></div>
+      <div><dt>T4</dt><dd>a supercomputer</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Published runs closest to yours</h2>
+    <table id="similar"></table>
+  </section>
+
+  <section>
+    <h2>Accuracy</h2>
+    <p class="text" id="acc"></p>
+  </section>
+
+  <section>
+    <h2>Method</h2>
+    <p class="text">resources &nbsp;= time per entity and step x entities x time steps<br>time steps = simulated time / (Courant factor x smallest size / wave speed)</p>
+    <p class="text">An entity is an element, a cell, a particle or a material point. The time per entity and step comes from published studies. The elapsed time assumes the parallel efficiency of the published runs, with at least ten thousand entities per core and one million per GPU.</p>
+    <p class="text">Companion tool of the review "Computational cost of explicit dynamics and large-deformation simulations in solid and geomechanics" (in preparation).</p>
+  </section>
+
+  <p class="end"><b id="term"></b><span id="done"></span></p>
+</main>
+
+<script src="data.js"></script>
+<script>
+const D = window.COSTDATA, $ = id => document.getElementById(id);
+const CFL = {"Lagrangian FE":0.9, "Euler/ALE":0.5, "SPH":0.2, "MPM":0.3, "DEM":0.2};
+const WORDS = {"Lagrangian FE":["number of elements","smallest element (mm)"], "Euler/ALE":["number of cells","smallest cell (mm)"], "SPH":["number of particles","smoothing length (mm)"],
+               "MPM":["number of material points","grid cell size (mm)"], "DEM":["number of particles","smallest particle (mm)"]};
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const DASH = `<tr class="dash" aria-hidden="true"><td colspan="9">${"-".repeat(160)}</td></tr>`;
+
+/* numbers: 19,400 or, as a solver prints them, 2.6E-06 */
+function fmt(x, d=2){ if(!isFinite(x)) return "-"; const a=Math.abs(x);
+  if(a>=1e6||a<1e-2&&a>0) return x.toExponential(1).replace(/e([+-])(\d+)/, (_,s,e)=>"E"+s+e.padStart(2,"0")); return x.toLocaleString("en-US",{maximumSignificantDigits:d+1}); }
+function dur(h){ if(!isFinite(h)) return "-"; const s=h*3600;
+  if(s<60) return fmt(s)+" s"; if(h<1) return fmt(s/60)+" min"; if(h<48) return fmt(h)+" h";
+  if(h<24*365) return fmt(h/24)+" days"; return fmt(h/24/365)+" years"; }
+function bytes(b){ const u=["B","kB","MB","GB","TB"]; let i=0; while(b>=1000&&i<4){b/=1000;i++;} return fmt(b)+" "+u[i]; }
+function money(x){ return "$"+(x>=100? Math.round(x).toLocaleString("en-US") : x.toFixed(2)); }
+function clock(t=new Date()){ const p=n=>String(n).padStart(2,"0"); return [`${p(t.getMonth()+1)}/${p(t.getDate())}/${t.getFullYear()}`, `${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`]; }
+
+function compute(){
+  const fam=$("fam").value, dev=document.querySelector("[name=dev]:checked").value, gpu=dev==="GPU", unit=gpu?"GPU":"core";
+  const N=+$("N").value, h=+$("h").value/1000, t=+$("tphys").value, runs=Math.max(1,+$("runs").value);
+  const c = $("mat").value==="custom" ? +$("c").value : +$("mat").value, cfl=+$("cfl").value, dt=cfl*h/c;
+  const steps = +$("steps").value>0 ? +$("steps").value : Math.ceil(t/dt);
+  [$("Nlab").textContent, $("hlab").textContent] = WORDS[fam];
+  $("dthint").textContent = `stable step ${fmt(dt)} s = ${cfl} x ${$("h").value} mm / ${fmt(c)} m/s, without mass scaling`;
+
+  const G = D.grind[fam+"|"+dev], M = D.memory[fam], msg=[];
+  if(!G) msg.push(["Error", `No published ${fam} run on ${gpu?"GPUs":"CPUs"} in the dataset states its number of steps, so no estimate is possible for this combination.`]);
+  else if(G.n_studies<3) msg.push(["Warning", `Only ${G.n_studies} ${G.n_studies===1?"study":"studies"} in the dataset for ${fam} on ${dev}s, so the estimate and its range are not reliable.`]);
+  const res = G ? [G.min_ns, G.median_ns, G.max_ns].map(g=>g*1e-9*N*steps/3600) : [NaN,NaN,NaN];          // core-hours or GPU-hours per run
+  const cost = res.map(r=>r*(gpu ? +$("rg").value : +$("rc").value)*runs), memB = M ? N*M.median_B : NaN;
+  const row = (name, val, more="") => `<div><dt>${name}</dt><dd><b>${val}</b></dd><dd class="dim">${more}</dd></div>`;
+  $("est").innerHTML = row("time step", fmt(dt)+" s") + row("number of time steps", fmt(steps)) +
+    row(`${unit} time per entity and step`, G ? fmt(G.median_ns)+" ns" : "-", G ? `${fmt(G.min_ns)} to ${fmt(G.max_ns)} ns, ${G.n_studies} ${G.n_studies===1?"study":"studies"}` : "") +
+    row(`${unit}-hours per run`, fmt(res[1]), G ? `${fmt(res[0])} to ${fmt(res[2])}` : "") +
+    row("cost of all runs", G ? money(cost[1]) : "-", G ? `${money(cost[0])} to ${money(cost[2])}` : "") +
+    row("memory", M ? bytes(memB) : "-", M ? `${Math.round(M.median_B)} B per entity, from ${esc(M.studies.join(", "))}` : "no published memory use for this method");
+
+  // hardware tiers
+  const tiers = (gpu ? [["T2","workstation","g2"],["T3","cluster","g3"],["T4","supercomputer","g4"]] : [["T1","desktop","u1"],["T2","workstation","u2"],["T3","cluster","u3"],["T4","supercomputer","u4"]]);
+  const budget=+$("budget").value, days=+$("days").value;
+  const out = tiers.map(([tier,name,id])=>{
+    const u=+$(id).value, ue=Math.max(1, Math.min(u, Math.floor(N/(gpu?1e6:1e4)))), wall=res.map(r=>r/ue), total=wall[1]*runs/24;
+    let st="ok", lab="feasible";
+    if(total>days || cost[1]>budget){ st = (total>days*10 || cost[1]>budget*10) ? "bad":"warn"; lab = st==="bad" ? "out of reach" : "tight"; }
+    if(gpu && M && memB/ue > 80e9){ st="bad"; lab="exceeds GPU memory"; }
+    return {tier,name,u,ue,wall,st,lab};
+  });
+  if(gpu && M && memB > 24e9) msg.push(["Warning", `The estimated memory of ${bytes(memB)} exceeds a consumer GPU with 24 GB. A single run needs a data-center GPU or several GPUs.`]);
+  if(!gpu && M && memB > 256e9) msg.push(["Warning", `The estimated memory of ${bytes(memB)} exceeds a typical workstation, so the run needs distributed memory.`]);
+  if(t/dt > 1e8 && !(+$("steps").value>0)) msg.push(["Warning", "The run needs more than 1.0E+08 time steps. Check the smallest size and the wave speed, or consider mass scaling or an implicit method for slow processes."]);
+  $("alerts").innerHTML = msg.map(([k,m])=>`<p class="msg"><b>*** ${k}</b>${m}</p>`).join("");
+  const small = out.find(o=>o.ue<o.u);
+  $("tiers").innerHTML = `<tr><th>tier</th><th class="n">${gpu?"GPUs":"cores"}</th><th>time per run</th>${runs>1?`<th class="n all">all runs</th>`:""}<th>within your limits</th></tr>` + DASH +
+    out.map(o=>`<tr><td>${o.tier}<span class="long"> ${o.name}</span></td><td class="n">${o.ue.toLocaleString("en-US")}${o.ue<o.u?"*":" "}</td><td><b>${dur(o.wall[1])}</b><span class="rng dim">${dur(o.wall[0])} to ${dur(o.wall[2])}</span>${runs>1?`<span class="sum">all runs ${dur(o.wall[1]*runs)}</span>`:""}</td>` +
+      `${runs>1?`<td class="n all">${dur(o.wall[1]*runs)}</td>`:""}<td><span class="st ${o.st}">${o.lab}</span></td></tr>`).join("") + DASH +
+    (small ? `<tr><td colspan="9" class="dim">* the model is too small to use more than ${small.ue.toLocaleString("en-US")} ${gpu?"GPU":"core"}${small.ue>1?"s":""}</td></tr>` : "");
+  $("elapsed").hidden = !G; if(G) chart(out, days*24/runs);
+
+  // published runs
+  const sim = D.pool.filter(p=>p.fam===fam && p.gpu===gpu).map(p=>({...p, d:Math.abs(Math.log10(p.n/N))})).sort((a,b)=>a.d-b.d).slice(0,5);
+  $("similar").innerHTML = sim.length ? `<tr><th class="n">size</th><th class="n">run time</th><th>study, code and case</th></tr>` + DASH + sim.map(p=>{
+    const who = `${esc(p.label)} (${p.year})`;
+    return `<tr><td class="n"><b>${fmt(p.n)}</b><br><span class="dim">${p.unit.replace(/ (?=\S+$)/,"<br>")}</span></td><td class="n"><b>${dur(p.hours)}</b></td>` +
+      `<td>${p.doi?`<a href="https://doi.org/${p.doi}" target="_blank" rel="noopener">${who}</a>`:who}, ${esc(p.code)}<br>${esc(p.case)}<br><span class="dim">${p.tier}, ${p.units}, ${esc(p.hw)}</span></td></tr>`; }).join("")
+    : `<tr><td class="dim">No timed complete run for ${fam} on ${dev}s in the dataset.</td></tr>`;
+
+  $("acc").textContent = (G && G.n_studies>1 ? `The time per entity and step differs between the ${G.n_studies} studies for ${fam} on ${dev}s by up to a factor of ${Number((G.max_ns/G.min_ns).toPrecision(2)).toLocaleString("en-US")}, because codes, contact, coupling and precision differ. ` : "") +
+    `When the value of each study is predicted from the other studies of the same method and hardware (${D.loo.n_studies} studies), the typical error is a factor of ${D.loo.median_factor.toFixed(0)}, and one study in five is off by more than a factor of ${D.loo.p80_factor.toFixed(0)}. ` +
+    "Use the estimate to choose between a desktop, a workstation, a cluster and a supercomputer, not to plan a schedule. Memory comes from the few studies that report memory use. The estimate covers one explicit run without mass scaling, adaptivity or output cost.";
+  $("term").textContent = G ? "Normal termination" : "Error termination"; $("done").textContent = clock().join(" ");
+}
+
+/* elapsed time on a logarithmic axis, drawn with characters */
+function chart(out, limitH){
+  const box=$("chart"), W=Math.min(98, Math.floor(box.clientWidth/($("ruler").getBoundingClientRect().width/100))), L=W<64?4:18, P=W-L;
+  const vals=out.flatMap(o=>o.wall).concat(limitH).filter(v=>isFinite(v)&&v>0);
+  let lo=Math.log10(Math.min(...vals)), hi=Math.log10(Math.max(...vals)); const pad=Math.max(.25,(2-(hi-lo))/2); lo-=pad; hi+=pad;
+  const X=v=>Math.round((Math.log10(v)-lo)/(hi-lo)*(P-1)), put=(a,i,s)=>{ for(let k=0;k<s.length;k++) if(i+k>=0&&i+k<P) a[i+k]=s[k]; };
+  const ticks=[[1/3.6e6,"1 ms"],[1/3600,"1 s"],[1/60,"1 min"],[1,"1 h"],[24,"1 day"],[168,"1 week"],[720,"1 month"],[8760,"1 year"],[87600,"10 years"],[876000,"100 years"]].filter(([v])=>X(v)>=0&&X(v)<P);
+  const head=Array(P).fill(" "); let free=0;
+  ticks.forEach(([v,l])=>{ const i=Math.min(P-l.length, Math.max(0, X(v)-(l.length>>1))); if(i>=free){ put(head,i,l); free=i+l.length+1; } });
+  const base=()=>{ const a=Array(P).fill(" "); ticks.forEach(([v])=>a[X(v)]="."); if(isFinite(limitH)&&limitH>0) a[X(limitH)]=":"; return a; };
+  const line=(name,a)=>name.padEnd(L)+a.join("").replace("#","<b>#</b>");
+  box.innerHTML=[line("",head), line("",base()), ...out.map(o=>{ const a=base();
+    if(o.wall.every(v=>v>0&&isFinite(v))){ const [i,m,j]=o.wall.map(X); for(let k=i;k<=j;k++) if(a[k]!==":") a[k]="-"; a[i]=a[j]="|"; a[m]="#"; }
+    return line(W<64?o.tier:`${o.tier} ${o.name}`, a); }), line("",base())].join("\n");
+}
+
+$("ruler").textContent="0".repeat(100);
+document.querySelectorAll(".rule").forEach(e=>e.textContent="_".repeat(160)); document.querySelectorAll(".bar").forEach(e=>e.textContent="|".repeat(200));
+const [d0,t0]=clock(); $("now").textContent=` Date: ${d0}      Time: ${t0}`;
+const [d1,t1]=document.lastModified.split(" "); $("vdate").textContent=`Date: ${d1}`; $("vtime").textContent=`Time: ${t1}`;
+$("nrec").textContent=`${D.n_records} from ${D.n_studies} studies`;
+$("prec").textContent=`factor of ${D.loo.median_factor.toFixed(0)} (typical error)`;
+$("fam").onchange=()=>{ $("cfl").value=CFL[$("fam").value]; compute(); };
+$("mat").onchange=()=>{ $("cbox").hidden=$("mat").value!=="custom"; compute(); };
+document.querySelectorAll("[name=dev]").forEach(i=>i.onchange=compute);
+document.querySelectorAll("input[type=number]").forEach(i=>i.oninput=compute);
+window.onresize=compute;
+compute();
+</script>
+</body>
+</html>
